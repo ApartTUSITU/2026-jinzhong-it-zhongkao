@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>晋中2026信息科技模拟系统</title>
+
     <style>
         :root {
             --primary-color: #00f3ff;
@@ -11,11 +12,22 @@
             --panel-bg: rgba(0, 20, 40, 0.6);
         }
 
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100%;
+            overflow-x: hidden;
+        }
+
         body {
             margin: 0;
-            padding: 0;
+            padding: 20px;
             background-color: var(--bg-color);
-            background-image: 
+            background-image:
                 radial-gradient(circle at 15% 50%, rgba(0, 243, 255, 0.08), transparent 25%),
                 radial-gradient(circle at 85% 30%, rgba(0, 243, 255, 0.08), transparent 25%),
                 linear-gradient(rgba(0,243,255,0.03) 1px, transparent 1px),
@@ -23,21 +35,28 @@
             background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
             color: #fff;
             font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+
             display: flex;
             justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            overflow: hidden;
+            align-items: flex-start;
+
+            overflow-y: auto;
         }
 
         .container {
-            width: 90%;
+            width: 100%;
             max-width: 1000px;
+            margin: 20px 0;
+
             background: var(--panel-bg);
             border: 1px solid rgba(0, 243, 255, 0.3);
             border-radius: 15px;
             padding: 40px;
-            box-shadow: 0 0 30px rgba(0, 243, 255, 0.1), inset 0 0 20px rgba(0, 243, 255, 0.05);
+
+            box-shadow:
+                0 0 30px rgba(0, 243, 255, 0.1),
+                inset 0 0 20px rgba(0, 243, 255, 0.05);
+
             backdrop-filter: blur(10px);
             position: relative;
         }
@@ -51,7 +70,14 @@
             transform: translateX(-50%);
             width: 60%;
             height: 2px;
-            background: linear-gradient(90deg, transparent, var(--primary-color), transparent);
+
+            background: linear-gradient(
+                90deg,
+                transparent,
+                var(--primary-color),
+                transparent
+            );
+
             box-shadow: 0 0 10px var(--primary-color);
         }
 
@@ -60,10 +86,18 @@
             font-size: 2.5em;
             letter-spacing: 4px;
             margin-bottom: 40px;
+
             color: transparent;
             -webkit-text-stroke: 1px var(--primary-color);
+
             text-shadow: 0 0 15px rgba(0, 243, 255, 0.6);
-            background: linear-gradient(90deg, #fff, var(--primary-color));
+
+            background: linear-gradient(
+                90deg,
+                #fff,
+                var(--primary-color)
+            );
+
             -webkit-background-clip: text;
         }
 
@@ -74,9 +108,11 @@
         .section-title {
             font-size: 1.2em;
             color: var(--primary-color);
+
             border-left: 4px solid var(--primary-color);
             padding-left: 10px;
             margin-bottom: 20px;
+
             text-shadow: 0 0 5px var(--primary-color);
         }
 
@@ -91,15 +127,26 @@
             display: block;
             text-align: center;
             text-decoration: none;
+
             color: #e0f7fa;
+
             padding: 15px 20px;
-            background: linear-gradient(135deg, rgba(0, 243, 255, 0.1), transparent);
+
+            background: linear-gradient(
+                135deg,
+                rgba(0, 243, 255, 0.1),
+                transparent
+            );
+
             border: 1px solid rgba(0, 243, 255, 0.4);
             border-radius: 8px;
+
             font-size: 1.1em;
             letter-spacing: 1px;
+
             position: relative;
             overflow: hidden;
+
             transition: all 0.3s ease;
         }
 
@@ -108,16 +155,28 @@
             position: absolute;
             top: 0;
             left: -100%;
+
             width: 100%;
             height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(0, 243, 255, 0.4), transparent);
+
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(0, 243, 255, 0.4),
+                transparent
+            );
+
             transition: all 0.4s ease;
         }
 
         .nav-btn:hover {
-            box-shadow: 0 0 20px rgba(0, 243, 255, 0.6), inset 0 0 10px rgba(0, 243, 255, 0.4);
+            box-shadow:
+                0 0 20px rgba(0, 243, 255, 0.6),
+                inset 0 0 10px rgba(0, 243, 255, 0.4);
+
             border-color: var(--primary-color);
             color: #fff;
+
             transform: translateY(-3px);
         }
 
@@ -126,21 +185,233 @@
         }
 
         .btn-special {
-            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), transparent);
+            background: linear-gradient(
+                135deg,
+                rgba(255, 215, 0, 0.1),
+                transparent
+            );
+
             border-color: rgba(255, 215, 0, 0.4);
             color: #fffacd;
         }
-        
+
         .btn-special:hover {
-            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.4);
+            box-shadow:
+                0 0 20px rgba(255, 215, 0, 0.6),
+                inset 0 0 10px rgba(255, 215, 0, 0.4);
+
             border-color: #ffd700;
         }
 
         .btn-special::before {
-            background: linear-gradient(90deg, transparent, rgba(255, 215, 0, 0.4), transparent);
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 215, 0, 0.4),
+                transparent
+            );
+        }
+
+        /* =========================
+           弹窗
+        ========================= */
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            z-index: 9999;
+
+            opacity: 0;
+            visibility: hidden;
+
+            transition: all 0.25s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            width: calc(100% - 40px);
+            max-width: 520px;
+
+            background: var(--panel-bg);
+
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            border-radius: 16px;
+
+            padding: 28px;
+
+            box-shadow:
+                0 0 30px rgba(0, 243, 255, 0.2),
+                inset 0 0 20px rgba(0, 243, 255, 0.05);
+
+            position: relative;
+
+            animation: modalIn 0.25s ease;
+        }
+
+        .modal::before {
+            content: '';
+            position: absolute;
+
+            top: 0;
+            left: 50%;
+
+            transform: translateX(-50%);
+
+            width: 65%;
+            height: 2px;
+
+            background: linear-gradient(
+                90deg,
+                transparent,
+                var(--primary-color),
+                transparent
+            );
+
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            color: var(--primary-color);
+
+            margin-bottom: 18px;
+
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
+        }
+
+        .modal-content {
+            line-height: 1.8;
+            color: #d8f9ff;
+
+            margin-bottom: 20px;
+        }
+
+        .modal-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .checkbox-line {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+
+            color: #c7f7ff;
+            font-size: 0.95em;
+        }
+
+        .checkbox-line input {
+            width: 18px;
+            height: 18px;
+            accent-color: #00f3ff;
+        }
+
+        .close-btn {
+            width: 100%;
+            cursor: pointer;
+
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            border-radius: 10px;
+
+            background: linear-gradient(
+                135deg,
+                rgba(0, 243, 255, 0.15),
+                transparent
+            );
+
+            color: #fff;
+
+            padding: 14px 18px;
+
+            font-size: 1em;
+
+            transition: all 0.25s ease;
+        }
+
+        .close-btn:hover {
+            border-color: var(--primary-color);
+
+            box-shadow:
+                0 0 18px rgba(0, 243, 255, 0.5),
+                inset 0 0 10px rgba(0, 243, 255, 0.2);
+
+            transform: translateY(-2px);
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(0.96);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* =========================
+           移动端适配
+        ========================= */
+
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                padding: 22px;
+                border-radius: 12px;
+            }
+
+            h1 {
+                font-size: 1.7em;
+                letter-spacing: 2px;
+                margin-bottom: 28px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .nav-btn {
+                font-size: 1em;
+                padding: 14px;
+            }
+
+            .section {
+                margin-bottom: 28px;
+            }
+
+            .modal {
+                padding: 22px;
+            }
+
+            .modal-title {
+                font-size: 1.25em;
+            }
+
+            .modal-content {
+                font-size: 0.95em;
+            }
         }
     </style>
 </head>
+
 <body>
 
     <div class="container">
@@ -148,30 +419,119 @@
 
         <div class="section">
             <div class="section-title">理论基础</div>
+
             <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
-                <a href="timu/01XZT.html" target="_blank" class="nav-btn btn-special">选择题练习</a>
+                <a href="timu/01XZT.html" target="_blank" class="nav-btn btn-special">
+                    选择题练习
+                </a>
             </div>
         </div>
 
         <div class="section">
             <div class="section-title">实践操作</div>
+
             <div class="grid">
                 <a href="timu/czt01.html" target="_blank" class="nav-btn">操作题 01</a>
                 <a href="timu/czt02.html" target="_blank" class="nav-btn">操作题 02</a>
                 <a href="timu/czt03.html" target="_blank" class="nav-btn">操作题 03</a>
                 <a href="timu/czt04.html" target="_blank" class="nav-btn">操作题 04</a>
                 <a href="timu/czt05.html" target="_blank" class="nav-btn">操作题 05</a>
-                
+
                 <a href="timu/czt06/czt06.html" target="_blank" class="nav-btn">操作题 06</a>
                 <a href="timu/czt07/czt07.html" target="_blank" class="nav-btn">操作题 07</a>
-                
+
                 <a href="timu/czt08.html" target="_blank" class="nav-btn">操作题 08</a>
                 <a href="timu/czt09.html" target="_blank" class="nav-btn">操作题 09</a>
-                
+
                 <a href="timu/czt10/czt10.html" target="_blank" class="nav-btn">操作题 10</a>
             </div>
         </div>
     </div>
+
+    <!-- 弹窗 -->
+    <div class="modal-overlay" id="welcomeModal">
+        <div class="modal">
+            <div class="modal-title">
+                Note
+            </div>
+
+            <div class="modal-content">
+                欢迎使用 晋中2026信息科技模拟系统。<br><br>
+
+                • 独立开发与设计 by 昔阳三中 高鸿宇（应该是）<br>
+                • 二改 & 搭建 by <a href="https://blog.aptusitu.icu">ApartTUSITU</a> via Cloudflare Pages<br>
+                • 仅供个人练习使用。源码地址：<a href="https://github.com/ApartTUSITU/2026-jinzhong-it-zhongkao">点击此处</a><br>
+                • Don't forget to follow <a href="https://github.com/AstideLabs">AstideLabs</a>!
+            </div>
+
+            <div class="modal-footer">
+                <label class="checkbox-line">
+                    <input type="checkbox" id="dontShowAgain" />
+                    不再弹出此窗口
+                </label>
+
+                <button class="close-btn" id="closeModal">
+                    我知道了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById("welcomeModal");
+        const closeBtn = document.getElementById("closeModal");
+        const dontShowAgain = document.getElementById("dontShowAgain");
+
+        // Cookie 工具函数
+        function setCookie(name, value, days) {
+            const date = new Date();
+            date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+
+            document.cookie =
+                name + "=" + value +
+                "; expires=" + date.toUTCString() +
+                "; path=/";
+        }
+
+        function getCookie(name) {
+            const cookieArr = document.cookie.split(";");
+
+            for (let i = 0; i < cookieArr.length; i++) {
+                const cookie = cookieArr[i].trim();
+
+                if (cookie.indexOf(name + "=") === 0) {
+                    return cookie.substring(name.length + 1);
+                }
+            }
+
+            return null;
+        }
+
+        // 首次进入显示弹窗
+        window.addEventListener("load", () => {
+            const hideModal = getCookie("hideWelcomeModal");
+
+            if (hideModal !== "true") {
+                modal.classList.add("show");
+            }
+        });
+
+        // 关闭弹窗
+        closeBtn.addEventListener("click", () => {
+            if (dontShowAgain.checked) {
+                setCookie("hideWelcomeModal", "true", 365);
+            }
+
+            modal.classList.remove("show");
+        });
+
+        // 点击遮罩关闭
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) {
+                modal.classList.remove("show");
+            }
+        });
+    </script>
 
 </body>
 </html>
