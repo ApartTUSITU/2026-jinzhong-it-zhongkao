@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>晋中2026信息科技模拟系统</title>
+    <style>
+        :root {
+            --primary-color: #00f3ff;
+            --bg-color: #050914;
+            --panel-bg: rgba(0, 20, 40, 0.6);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 243, 255, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(0, 243, 255, 0.08), transparent 25%),
+                linear-gradient(rgba(0,243,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,243,255,0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+            color: #fff;
+            font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.1), inset 0 0 20px rgba(0, 243, 255, 0.05);
+            backdrop-filter: blur(10px);
+            position: relative;
+        }
+
+        /* 顶部装饰线条 */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary-color), transparent);
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            letter-spacing: 4px;
+            margin-bottom: 40px;
+            color: transparent;
+            -webkit-text-stroke: 1px var(--primary-color);
+            text-shadow: 0 0 15px rgba(0, 243, 255, 0.6);
+            background: linear-gradient(90deg, #fff, var(--primary-color));
+            -webkit-background-clip: text;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            color: var(--primary-color);
+            border-left: 4px solid var(--primary-color);
+            padding-left: 10px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 5px var(--primary-color);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        /* 按钮高科技样式 */
+        .nav-btn {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            color: #e0f7fa;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.1), transparent);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            border-radius: 8px;
+            font-size: 1.1em;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 243, 255, 0.4), transparent);
+            transition: all 0.4s ease;
+        }
+
+        .nav-btn:hover {
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.6), inset 0 0 10px rgba(0, 243, 255, 0.4);
+            border-color: var(--primary-color);
+            color: #fff;
+            transform: translateY(-3px);
+        }
+
+        .nav-btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-special {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), transparent);
+            border-color: rgba(255, 215, 0, 0.4);
+            color: #fffacd;
+        }
+        
+        .btn-special:hover {
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.4);
+            border-color: #ffd700;
+        }
+
+        .btn-special::before {
+            background: linear-gradient(90deg, transparent, rgba(255, 215, 0, 0.4), transparent);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>晋中2026信息科技模拟系统</h1>
+
+        <div class="section">
+            <div class="section-title">理论基础</div>
+            <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
+                <a href="timu/01XZT.html" target="_blank" class="nav-btn btn-special">选择题练习</a>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">实践操作</div>
+            <div class="grid">
+                <a href="timu/czt01.html" target="_blank" class="nav-btn">操作题 01</a>
+                <a href="timu/czt02.html" target="_blank" class="nav-btn">操作题 02</a>
+                <a href="timu/czt03.html" target="_blank" class="nav-btn">操作题 03</a>
+                <a href="timu/czt04.html" target="_blank" class="nav-btn">操作题 04</a>
+                <a href="timu/czt05.html" target="_blank" class="nav-btn">操作题 05</a>
+                
+                <a href="timu/czt06/czt06.html" target="_blank" class="nav-btn">操作题 06</a>
+                <a href="timu/czt07/czt07.html" target="_blank" class="nav-btn">操作题 07</a>
+                
+                <a href="timu/czt08.html" target="_blank" class="nav-btn">操作题 08</a>
+                <a href="timu/czt09.html" target="_blank" class="nav-btn">操作题 09</a>
+                
+                <a href="timu/czt10/czt10.html" target="_blank" class="nav-btn">操作题 10</a>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>[SYS] 班级智能管理员 - 完整版模拟实操</title>
+    <style>
+        :root {
+            --bg-color: #02050b;
+            --panel-bg: rgba(5, 15, 30, 0.9);
+            --primary: #00f0ff;
+            --secondary: #00ff9d;
+            --alert: #ff003c;
+            --text-main: #e6f1ff;
+            --border-glow: 0 0 15px rgba(0, 240, 255, 0.7);
+            --port-in: #ffd700;
+            --port-out: #00ff00;
+        }
+
+        /* 赛博朋克风格定制滚动条 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 240, 255, 0.05); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.4); border-radius: 4px; box-shadow: inset 0 0 5px rgba(0,240,255,0.8); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--secondary); }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Segoe UI', 'SimHei', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh; /* 允许内容撑开高度 */
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto; /* 允许页面垂直滚动 */
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(10, 40, 80, 0.15) 0%, transparent 80%),
+                linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        /* 顶部标题栏 & 导航 */
+        .top-bar {
+            text-align: center;
+            padding: 10px 0;
+            background: rgba(0, 240, 255, 0.1);
+            border-bottom: 2px solid var(--primary);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+            position: relative;
+            z-index: 100;
+        }
+        h1 { margin: 0; color: var(--primary); font-size: 1.5em; letter-spacing: 3px; text-shadow: var(--border-glow); }
+        
+        .nav-tabs {
+            display: flex; justify-content: center; gap: 20px; margin-top: 10px;
+        }
+        .tab-btn {
+            background: transparent; color: #888; border: 1px solid #888;
+            padding: 8px 20px; font-size: 1.1em; cursor: pointer; border-radius: 4px;
+            transition: 0.3s; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .tab-btn.active {
+            background: rgba(0, 240, 255, 0.2); color: var(--primary);
+            border-color: var(--primary); box-shadow: 0 0 10px var(--primary);
+        }
+        .tab-btn:hover:not(.active) { color: #fff; border-color: #fff; }
+
+        /* 主布局 */
+        .hud-container {
+            display: grid; grid-template-columns: 280px 1fr 320px;
+            flex: 1; gap: 15px; padding: 15px; 
+            min-height: 600px; /* 保证有一个最小高度体验 */
+        }
+
+        .panel {
+            background: var(--panel-bg); border: 1px solid var(--primary);
+            border-radius: 8px; padding: 15px; box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+            display: flex; flex-direction: column; position: relative;
+            overflow-y: auto; /* 面板内容过多时出现内部滚动条 */
+        }
+        .panel-title {
+            color: var(--secondary); font-size: 1.1em; margin-top: 0;
+            border-bottom: 1px dashed var(--secondary); padding-bottom: 8px; text-align: center;
+            flex-shrink: 0;
+        }
+
+        /* 中央视图区域 */
+        .view-section { display: none; flex: 1; flex-direction: column; position: relative; height: 100%; min-height: 500px; }
+        .view-section.active { display: flex; }
+
+        /* ================= 任务一/三：设备与实验区 ================= */
+        .library-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; overflow-y: auto; padding-right: 5px; }
+        .module-group-title { color: #888; font-size: 0.9em; margin: 10px 0 5px 0; grid-column: 1 / -1; }
+        .lib-item {
+            background: rgba(0, 240, 255, 0.05); border: 1px solid #1a3a60; padding: 8px;
+            text-align: center; border-radius: 4px; cursor: grab; transition: 0.2s; font-size: 0.8em;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .lib-item:hover { border-color: var(--primary); background: rgba(0, 240, 255, 0.15); box-shadow: 0 0 8px var(--primary); }
+        .lib-item .svg-icon { width: 32px; height: 32px; fill: #4a8; margin-bottom: 5px; pointer-events: none;}
+        
+        #canvas-content { width: 100%; height: 100%; position: relative; overflow: hidden; background: rgba(0,0,0,0.3); border-radius: 5px; }
+        #connection-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+        
+        /* 强制霓虹绿连线 */
+        .connection-path {
+            fill: none;
+            stroke: #00ff9d !important; 
+            stroke-width: 4px !important;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 6px #00ff9d);
+            transition: stroke 0.3s;
+        }
+        .connection-path.drawing { stroke: #00f0ff !important; filter: drop-shadow(0 0 6px #00f0ff); stroke-dasharray: 10 5; animation: dash 1s linear infinite; }
+        @keyframes dash { from { stroke-dashoffset: 15; } to { stroke-dashoffset: 0; } }
+
+        /* 画布模块 */
+        .canvas-module {
+            position: absolute; background: rgba(10, 30, 60, 0.95);
+            border: 2px solid var(--primary); border-radius: 6px; padding: 10px;
+            box-shadow: var(--border-glow); cursor: move; min-width: 110px; z-index: 10;
+        }
+        .canvas-module.active { border-color: var(--secondary); box-shadow: 0 0 15px var(--secondary); z-index: 11; }
+        .module-header { text-align: center; font-size: 0.9em; border-bottom: 1px dashed rgba(255,255,255,0.2); padding-bottom: 5px; margin-bottom: 8px; pointer-events: none; }
+        
+        /* 端口 */
+        .ports-container { display: flex; justify-content: space-around; gap: 10px; }
+        .port-group { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .port-group-title { font-size: 0.7em; color: #aaa; }
+        .port {
+            width: 16px; height: 16px; border-radius: 50%; border: 2px solid #555; background: #000;
+            cursor: crosshair; position: relative; transition: 0.2s;
+        }
+        .port:hover { transform: scale(1.3); }
+        .port-in { border-color: var(--port-in); }
+        .port-in::after { content: ''; position: absolute; inset: 2px; background: var(--port-in); border-radius: 50%; opacity: 0.3; }
+        .port-out { border-color: var(--port-out); }
+        .port-out::after { content: ''; position: absolute; inset: 2px; background: var(--port-out); border-radius: 50%; opacity: 0.3; }
+
+        /* ================= 任务二：流程图 ================= */
+        .flowchart-wrapper {
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start; 
+            padding: 20px; overflow-y: auto; height: 100%;
+        }
+        .flow-box {
+            border: 1px solid var(--primary); padding: 12px 20px; border-radius: 6px;
+            background: rgba(0, 240, 255, 0.1); width: 350px; text-align: center;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+        }
+        .flow-diamond {
+            width: 200px; height: 80px; background: rgba(0, 255, 157, 0.1);
+            border: 1px solid var(--secondary); display: flex; align-items: center; justify-content: center;
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); margin: 0 auto;
+        }
+        .arrow-down { color: var(--primary); font-size: 1.5em; margin: 8px 0; font-weight: bold; }
+        select.flow-select {
+            background: #000; color: var(--secondary); border: 1px solid var(--secondary);
+            padding: 8px; width: 100%; outline: none; font-family: inherit; font-size: 1em; text-align: center;
+        }
+        .flow-diamond select { width: 65%; background: transparent; border: none; font-weight: bold; }
+
+        /* ================= 仿真与评分区域 ================= */
+        .sim-group { margin-bottom: 20px; flex-shrink: 0; }
+        label { display: block; font-size: 0.9em; margin-bottom: 8px; color: #aaa;}
+        input[type="range"] { width: 100%; accent-color: var(--primary); }
+        
+        .monitor-display {
+            background: #000; border: 2px solid #333; border-radius: 8px; padding: 15px;
+            text-align: center; transition: 0.3s;
+        }
+        .monitor-text { font-size: 1.8em; color: var(--secondary); font-family: monospace; margin-bottom: 10px; }
+        .status-indicators { display: flex; gap: 20px; justify-content: center; }
+        
+        /* 报警动画 */
+        .alarm-active .monitor-display { border-color: var(--alert); box-shadow: 0 0 20px var(--alert); animation: bgFlash 0.5s infinite alternate; }
+        .alarm-active .monitor-text { color: var(--alert); text-shadow: 0 0 10px var(--alert); content: "请安静！"; }
+        .led-indicator { width: 24px; height: 24px; border-radius: 50%; background: #222; margin: 0 auto; }
+        #led-group.alarm-active .led-indicator { background: var(--alert); box-shadow: 0 0 15px var(--alert); animation: blink 0.2s infinite; }
+        .buzzer-icon { width: 30px; height: 30px; fill: #444; margin: 0 auto; display: block; }
+        #buzzer-group.alarm-active .buzzer-icon { fill: var(--alert); animation: shake 0.1s infinite; }
+
+        @keyframes bgFlash { from { background-color: rgba(255,0,0,0.05); } to { background-color: rgba(255,0,0,0.2); } }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+        @keyframes shake { 0% { transform: translateX(-3px); } 100% { transform: translateX(3px); } }
+
+        /* 画布设备报警边框闪烁 */
+        .canvas-module.module-alarm { border-color: var(--alert) !important; box-shadow: 0 0 20px var(--alert) !important; }
+
+        .btn-grade {
+            background: rgba(0, 240, 255, 0.1); color: var(--primary); border: 1px solid var(--primary);
+            padding: 12px; font-size: 1.1em; cursor: pointer; text-align: center; letter-spacing: 2px;
+            border-radius: 5px; margin-top: 20px; transition: 0.3s; text-transform: uppercase; font-weight: bold; flex-shrink: 0;
+        }
+        .btn-grade:hover { background: var(--primary); color: #000; box-shadow: 0 0 20px var(--primary); }
+
+        /* 评分结果弹窗 */
+        #score-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 1000;
+            display: none; justify-content: center; align-items: center; backdrop-filter: blur(5px);
+        }
+        #score-board {
+            background: var(--panel-bg); border: 2px solid var(--secondary); border-radius: 10px;
+            padding: 30px; width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: 0 0 30px rgba(0, 255, 157, 0.4); text-align: left;
+        }
+        #score-title { font-size: 2em; text-align: center; color: var(--secondary); margin-bottom: 10px; }
+        #score-total { font-size: 4em; text-align: center; margin-bottom: 20px; font-family: monospace; font-weight: bold; color: #fff;}
+        .score-pass { color: var(--secondary) !important; text-shadow: 0 0 15px var(--secondary); }
+        .score-fail { color: var(--alert) !important; text-shadow: 0 0 15px var(--alert); }
+        #score-details { background: rgba(0,0,0,0.5); padding: 15px; border-radius: 5px; color: #ddd; font-size: 0.95em; line-height: 1.6; }
+        .btn-close { display: block; width: 100%; padding: 10px; margin-top: 20px; background: #333; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-size: 1.1em; }
+        .btn-close:hover { background: #555; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <h1>[SYS] 班级智能管理员控制台</h1>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('hardware')">▶ 硬件实验区 (任务一/三)</button>
+            <button class="tab-btn" onclick="switchTab('logic')">▶ 逻辑中枢 (任务二)</button>
+        </div>
+    </div>
+
+    <div class="hud-container">
+        <div class="panel" id="library-panel">
+            <h2 class="panel-title">系统设备库</h2>
+            <div class="library-grid">
+                <div class="module-group-title">核心控制器</div>
+                <div class="lib-item" draggable="true" data-id="main-board">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM8 8H6v2h2V8zm4 0h-2v2h2V8zm4 0h-2v2h2V8z"/></svg>
+                    <span>主控板</span>
+                </div>
+                
+                <div class="module-group-title">输入端 (传感器)</div>
+                <div class="lib-item" draggable="true" data-id="sound-sensor">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+                    <span>声音传感器</span>
+                </div>
+                <div class="lib-item" draggable="true" data-id="light-sensor">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M2 12h2m16 0h2M4.22 19.78l1.42-1.42m12.72-12.72l1.42-1.42"/></svg>
+                    <span>光敏传感器</span>
+                </div>
+
+                <div class="module-group-title">输出端 (执行器)</div>
+                <div class="lib-item" draggable="true" data-id="led-light">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2c3.31 0 6 2.69 6 6 0 2.97-2.17 5.43-5 5.91V22h-2v-8.09c-2.83-.48-5-2.94-5-5.91 0-3.31 2.69-6 6-6zm0 2C9.79 4 8 5.79 8 8c0 1.84 1.27 3.37 3 3.86V20h2v-8.14c1.73-.49 3-2.02 3-3.86 0-2.21-1.79-4-4-4z"/></svg>
+                    <span>LED灯</span>
+                </div>
+                <div class="lib-item" draggable="true" data-id="buzzer">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                    <span>蜂鸣器</span>
+                </div>
+                <div class="lib-item" draggable="true" data-id="monitor">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z"/></svg>
+                    <span>显示屏</span>
+                </div>
+                
+                <div class="module-group-title">辅助</div>
+                <div class="lib-item" draggable="true" data-id="wire-kit">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M19 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM5 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM12 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM19 12c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+                    <span>线材包</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" style="padding:0; overflow:hidden;">
+            
+            <div id="view-hardware" class="view-section active">
+                <div style="position:absolute; top:10px; left:10px; color:#aaa; font-size:0.8em; pointer-events:none; z-index:1;">
+                    【操作说明】<br>1. 从左侧拖拽设备到此处<br>2. 点击设备端口(圆形)并移动鼠标，连接到另一个设备的端口
+                </div>
+                <div id="canvas-content">
+                    <svg id="connection-svg"></svg>
+                </div>
+            </div>
+
+            <div id="view-logic" class="view-section">
+                <div class="flowchart-wrapper">
+                    <div class="flow-box">初始化传感器、显示屏、蜂鸣器</div>
+                    <div class="arrow-down">↓</div>
+                    
+                    <div class="flow-box" style="border-style: dashed; background: rgba(0,0,0,0.5);">
+                        <select id="task2-q1" class="flow-select">
+                            <option value="">(1) 请选择指令...</option>
+                            <option value="A">(A) 读取显示屏数据</option>
+                            <option value="D">(D) 读取声音传感器数值</option>
+                            <option value="E">(E) 声音值 < 阈值</option>
+                        </select>
+                    </div>
+                    
+                    <div class="arrow-down">↓</div>
+                    <div class="flow-box">显示屏实时输出读取到的数值</div>
+                    <div class="arrow-down">↓</div>
+                    
+                    <div class="flow-diamond">
+                        <select id="task2-q2" class="flow-select">
+                            <option value="">(2) 判断条件...</option>
+                            <option value="B">(B) 声音值 > 阈值</option>
+                            <option value="E">(E) 声音值 < 阈值</option>
+                        </select>
+                    </div>
+                    
+                    <div style="display:flex; justify-content:space-between; width: 150px; margin-top:-10px;">
+                        <span style="color:#888; transform:translateX(-60px);">否 (循环向上)</span>
+                        <span style="color:var(--primary); transform:translateY(15px);">↓ 是</span>
+                    </div>
+                    <div class="arrow-down" style="visibility:hidden; height:5px;">↓</div>
+
+                    <div class="flow-box" style="border-style: dashed; background: rgba(0,0,0,0.5);">
+                        <select id="task2-q3" class="flow-select">
+                            <option value="">触发警示: (3) 请选择...</option>
+                            <option value="A">(A) 读取显示屏数据</option>
+                            <option value="C">(C) LED灯闪烁，蜂鸣器响，屏幕显示“请安静”</option>
+                        </select>
+                    </div>
+                    
+                    <div class="arrow-down">↓</div>
+                    <div class="flow-box">等待 3 秒警示时间  →  停止警示</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="panel">
+            <h2 class="panel-title">系统状态仿真</h2>
+            
+            <div class="sim-group" style="margin-top: 15px;">
+                <label>报警阈值设定: <span id="threshold-val" style="color:var(--alert); font-weight:bold;">65</span> dB</label>
+                <input type="range" id="threshold-slider" min="30" max="100" value="65">
+            </div>
+
+            <div class="sim-group">
+                <label>模拟环境声音: <span id="sound-val" style="color:var(--primary); font-weight:bold;">30</span> dB</label>
+                <input type="range" id="sound-slider" min="30" max="100" value="30">
+            </div>
+
+            <div class="sim-group" id="hardware-monitor">
+                <div class="monitor-display">
+                    <div class="monitor-text" id="screen-text">30 dB</div>
+                    <div class="status-indicators">
+                        <div id="led-group" style="text-align:center;">
+                            <div class="led-indicator"></div>
+                            <span style="font-size:0.6em; color:#888;">LED</span>
+                        </div>
+                        <div id="buzzer-group" style="text-align:center;">
+                            <svg class="buzzer-icon" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                            <span style="font-size:0.6em; color:#888;">BUZZER</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-grade" onclick="executeGrading()">交卷并智能诊断</button>
+        </div>
+    </div>
+
+    <div id="score-overlay">
+        <div id="score-board">
+            <div id="score-title">评分细目与诊断报告</div>
+            <div id="score-total">0 / 10</div>
+            <div id="score-details"></div>
+            <button class="btn-close" onclick="document.getElementById('score-overlay').style.display='none'">关闭报告并返回修改</button>
+        </div>
+    </div>
+
+    <script>
+        // Tab 切换逻辑
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(view => view.classList.remove('active'));
+            
+            if(tabName === 'hardware') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('view-hardware').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('view-logic').classList.add('active');
+            }
+        }
+
+        // ================= 数据模型 =================
+        const DEVICE_CONFIG = {
+            'main-board': { name: '主控板', ports: { IN: 2, OUT: 4 }, w: 160 },
+            'sound-sensor': { name: '声音传感器', ports: { OUT: 1 }, w: 120 },
+            'light-sensor': { name: '光敏传感器', ports: { OUT: 1 }, w: 120 },
+            'led-light': { name: 'LED警示灯', ports: { IN: 1 }, w: 100 },
+            'buzzer': { name: '蜂鸣器', ports: { IN: 1 }, w: 100 },
+            'monitor': { name: '显示器', ports: { IN: 1 }, w: 100 },
+            'wire-kit': { name: '线材包', special: true }
+        };
+
+        const canvasContent = document.getElementById('canvas-content');
+        const svgLayer = document.getElementById('connection-svg');
+        
+        let canvasModules = []; 
+        let connections = [];   
+        
+        let draggedElement = null;
+        let dragOffset = { x: 0, y: 0 };
+        let activeWire = null; 
+        let instanceCounter = 0;
+
+        // ================= 任务一：拖拽逻辑 =================
+        document.getElementById('library-panel').addEventListener('dragstart', (e) => {
+            if(e.target.classList.contains('lib-item')) {
+                e.dataTransfer.setData('moduleId', e.target.getAttribute('data-id'));
+            }
+        });
+
+        canvasContent.addEventListener('dragover', e => e.preventDefault());
+        canvasContent.addEventListener('drop', e => {
+            e.preventDefault();
+            const moduleId = e.dataTransfer.getData('moduleId');
+            if(!DEVICE_CONFIG[moduleId]) return;
+            
+            if(moduleId === 'wire-kit') {
+                alert("线材包已就绪！\n请直接点击设备上的【小圆圈端口】进行拉线连接。");
+                if(!canvasModules.some(m => m.moduleId === 'wire-kit')) {
+                    canvasModules.push({ instanceId: 'virtual-wire', moduleId: 'wire-kit' });
+                }
+                return;
+            }
+
+            if(moduleId === 'main-board' && canvasModules.some(m => m.moduleId === 'main-board')) {
+                alert("只能添加一个主控板！"); return;
+            }
+
+            const rect = canvasContent.getBoundingClientRect();
+            createModuleOnCanvas(moduleId, e.clientX - rect.left, e.clientY - rect.top);
+        });
+
+        function createModuleOnCanvas(moduleId, x, y) {
+            const config = DEVICE_CONFIG[moduleId];
+            const instanceId = `inst-${moduleId}-${instanceCounter++}`;
+            
+            const div = document.createElement('div');
+            div.className = 'canvas-module';
+            div.id = instanceId;
+            div.style.left = (x - config.w/2) + 'px';
+            div.style.top = (y - 30) + 'px';
+            div.style.width = config.w + 'px';
+
+            let html = `<div class="module-header">${config.name}</div><div class="ports-container">`;
+            
+            if(config.ports.IN) {
+                html += `<div class="port-group"><div class="port-group-title">IN</div><div style="display:flex; gap:8px;">`;
+                for(let i=0; i<config.ports.IN; i++) {
+                    html += `<div class="port port-in" id="${instanceId}-in-${i}" data-type="IN" title="输入端口"></div>`;
+                }
+                html += `</div></div>`;
+            }
+            if(config.ports.OUT) {
+                html += `<div class="port-group"><div class="port-group-title">OUT</div><div style="display:flex; gap:8px;">`;
+                for(let i=0; i<config.ports.OUT; i++) {
+                    html += `<div class="port port-out" id="${instanceId}-out-${i}" data-type="OUT" title="输出端口"></div>`;
+                }
+                html += `</div></div>`;
+            }
+            html += `</div>`;
+            div.innerHTML = html;
+
+            canvasContent.appendChild(div);
+            canvasModules.push({ instanceId, moduleId });
+
+            div.addEventListener('mousedown', (e) => {
+                if(e.target.classList.contains('port')) return; 
+                draggedElement = div;
+                div.classList.add('active');
+                const r = div.getBoundingClientRect();
+                dragOffset = { x: e.clientX - r.left, y: e.clientY - r.top };
+                
+                document.addEventListener('mousemove', onModuleMove);
+                document.addEventListener('mouseup', onModuleUp);
+            });
+
+            div.querySelectorAll('.port').forEach(port => {
+                port.addEventListener('mousedown', onPortClick);
+            });
+        }
+
+        function onModuleMove(e) {
+            if(!draggedElement) return;
+            const r = canvasContent.getBoundingClientRect();
+            let x = e.clientX - r.left - dragOffset.x;
+            let y = e.clientY - r.top - dragOffset.y;
+            draggedElement.style.left = x + 'px';
+            draggedElement.style.top = y + 'px';
+            updateAllLines();
+        }
+        function onModuleUp() {
+            if(draggedElement) draggedElement.classList.remove('active');
+            draggedElement = null;
+            document.removeEventListener('mousemove', onModuleMove);
+            document.removeEventListener('mouseup', onModuleUp);
+        }
+
+        // ================= 任务三：智能连线逻辑 =================
+        function onPortClick(e) {
+            e.stopPropagation();
+            const clickedPort = e.target;
+            const portType = clickedPort.getAttribute('data-type'); 
+            const instanceId = clickedPort.closest('.canvas-module').id;
+            const moduleId = canvasModules.find(m => m.instanceId === instanceId).moduleId;
+            const portId = clickedPort.id;
+
+            if(!activeWire) {
+                activeWire = { startPortId: portId, startType: portType, startInstanceId: instanceId, startModuleId: moduleId };
+                
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('class', 'connection-path drawing');
+                path.setAttribute('id', 'temp-wire');
+                svgLayer.appendChild(path);
+                activeWire.pathElem = path;
+
+                document.addEventListener('mousemove', onWireMove);
+                canvasContent.addEventListener('mousedown', cancelWireOnClickBg, true);
+
+            } else {
+                if(activeWire.startInstanceId === instanceId) {
+                    alert("不能连接到同一个设备！"); cancelWire(); return;
+                }
+                if(activeWire.startType === portType) {
+                    alert("错误：必须将 【输出端口(OUT)】 与 【输入端口(IN)】 相连！\n不能同类型相连。"); 
+                    cancelWire(); return;
+                }
+
+                let outData, inData;
+                if(activeWire.startType === 'OUT') {
+                    outData = { portId: activeWire.startPortId, instanceId: activeWire.startInstanceId, moduleId: activeWire.startModuleId };
+                    inData = { portId, instanceId, moduleId };
+                } else {
+                    inData = { portId: activeWire.startPortId, instanceId: activeWire.startInstanceId, moduleId: activeWire.startModuleId };
+                    outData = { portId, instanceId, moduleId };
+                }
+
+                const wireId = `wire-${Date.now()}`;
+                activeWire.pathElem.setAttribute('id', wireId);
+                activeWire.pathElem.setAttribute('class', 'connection-path'); 
+                
+                connections.push({
+                    outPortId: outData.portId, outInstanceId: outData.instanceId, outModuleId: outData.moduleId,
+                    inPortId: inData.portId, inInstanceId: inData.instanceId, inModuleId: inData.moduleId,
+                    wireId: wireId
+                });
+
+                cleanupWireEvents();
+                updateAllLines();
+                checkSimulation(); 
+            }
+        }
+
+        function onWireMove(e) {
+            if(!activeWire) return;
+            const r = canvasContent.getBoundingClientRect();
+            const startCenter = getPortCenter(activeWire.startPortId, r);
+            const endPoint = { x: e.clientX - r.left, y: e.clientY - r.top };
+            drawBezier(activeWire.pathElem, startCenter, endPoint);
+        }
+
+        function cancelWireOnClickBg(e) {
+            if(!e.target.classList.contains('port')) cancelWire();
+        }
+
+        function cancelWire() {
+            if(activeWire && activeWire.pathElem) activeWire.pathElem.remove();
+            cleanupWireEvents();
+        }
+        function cleanupWireEvents() {
+            activeWire = null;
+            document.removeEventListener('mousemove', onWireMove);
+            canvasContent.removeEventListener('mousedown', cancelWireOnClickBg, true);
+        }
+
+        function updateAllLines() {
+            const r = canvasContent.getBoundingClientRect();
+            connections.forEach(c => {
+                const path = document.getElementById(c.wireId);
+                if(path && c.outPortId && c.inPortId) {
+                    drawBezier(path, getPortCenter(c.outPortId, r), getPortCenter(c.inPortId, r));
+                }
+            });
+        }
+
+        function getPortCenter(portId, canvasRect) {
+            if(!portId) return {x:0, y:0};
+            const port = document.getElementById(portId);
+            if(!port) return {x:0, y:0};
+            const r = port.getBoundingClientRect();
+            return { x: r.left + r.width/2 - canvasRect.left, y: r.top + r.height/2 - canvasRect.top };
+        }
+
+        function drawBezier(pathElem, p1, p2) {
+            const dx = Math.abs(p2.x - p1.x);
+            const ctrlX = Math.max(dx * 0.5, 30);
+            let d;
+            if(p2.x > p1.x) d = `M ${p1.x} ${p1.y} C ${p1.x + ctrlX} ${p1.y} ${p2.x - ctrlX} ${p2.y} ${p2.x} ${p2.y}`;
+            else d = `M ${p1.x} ${p1.y} C ${p1.x - ctrlX} ${p1.y} ${p2.x + ctrlX} ${p2.y} ${p2.x} ${p2.y}`;
+            pathElem.setAttribute('d', d);
+        }
+
+        // ================= 仿真逻辑 =================
+        const sSlider = document.getElementById('sound-slider');
+        const tSlider = document.getElementById('threshold-slider');
+        
+        sSlider.oninput = () => { document.getElementById('sound-val').innerText = sSlider.value; checkSimulation(); };
+        tSlider.oninput = () => { document.getElementById('threshold-val').innerText = tSlider.value; checkSimulation(); };
+
+        function checkSimulation() {
+            const sound = parseInt(sSlider.value);
+            const threshold = parseInt(tSlider.value);
+            document.getElementById('screen-text').innerText = sound + ' dB';
+            
+            document.querySelectorAll('.alarm-active').forEach(el => el.classList.remove('alarm-active'));
+            document.querySelectorAll('.module-alarm').forEach(el => el.classList.remove('module-alarm'));
+
+            const mainBoard = canvasModules.find(m => m.moduleId === 'main-board');
+            if(!mainBoard) return;
+
+            const hasSoundInput = connections.some(c => c.outModuleId === 'sound-sensor' && c.inModuleId === 'main-board');
+
+            if(hasSoundInput && sound > threshold) {
+                const triggeredOuts = connections.filter(c => c.outModuleId === 'main-board').map(c => c.inModuleId);
+                
+                if(triggeredOuts.includes('monitor')) {
+                    document.getElementById('hardware-monitor').classList.add('alarm-active');
+                    document.getElementById(canvasModules.find(m=>m.moduleId==='monitor').instanceId).classList.add('module-alarm');
+                }
+                if(triggeredOuts.includes('led-light')) {
+                    document.getElementById('led-group').classList.add('alarm-active');
+                    document.getElementById(canvasModules.find(m=>m.moduleId==='led-light').instanceId).classList.add('module-alarm');
+                }
+                if(triggeredOuts.includes('buzzer')) {
+                    document.getElementById('buzzer-group').classList.add('alarm-active');
+                    document.getElementById(canvasModules.find(m=>m.moduleId==='buzzer').instanceId).classList.add('module-alarm');
+                }
+                document.getElementById(mainBoard.instanceId).classList.add('module-alarm');
+            }
+        }
+
+        // ================= 智能评分系统 =================
+        function executeGrading() {
+            let total = 0;
+            let report = [];
+            const mods = canvasModules.map(m => m.moduleId);
+
+            report.push("<h3 style='color:var(--primary); margin-top:0;'>任务一：设备选择 (共3分)</h3>");
+            let t1Score = 0;
+            const reqMods = ['main-board', 'sound-sensor', 'monitor', 'led-light', 'buzzer', 'wire-kit'];
+            reqMods.forEach(m => {
+                if(mods.includes(m)) { t1Score += 0.5; report.push(`✅ [已选] ${DEVICE_CONFIG[m].name} (+0.5分)`); }
+                else { report.push(`❌ [缺失] ${DEVICE_CONFIG[m] ? DEVICE_CONFIG[m].name : m}`); }
+            });
+            total += t1Score;
+            
+            report.push(`<h3 style='color:var(--primary);'>任务二：完善流程图 (共3分)</h3>`);
+            let t2Score = 0;
+            const q1 = document.getElementById('task2-q1').value;
+            const q2 = document.getElementById('task2-q2').value;
+            const q3 = document.getElementById('task2-q3').value;
+            
+            if(q1 === 'D') { t2Score += 1; report.push(`✅ 空缺(1) 选择正确 (+1分)`); } else { report.push(`❌ 空缺(1) 选择错误或未选`); }
+            if(q2 === 'B') { t2Score += 1; report.push(`✅ 空缺(2) 选择正确 (+1分)`); } else { report.push(`❌ 空缺(2) 选择错误或未选`); }
+            if(q3 === 'C') { t2Score += 1; report.push(`✅ 空缺(3) 选择正确 (+1分)`); } else { report.push(`❌ 空缺(3) 选择错误或未选`); }
+            total += t2Score;
+
+            report.push(`<h3 style='color:var(--primary);'>任务三：设备连接 (共4分)</h3>`);
+            let t3Score = 0;
+            const checkConn = (fromMod, toMod) => connections.some(c => c.outModuleId === fromMod && c.inModuleId === toMod);
+
+            if(mods.includes('main-board')) {
+                if(checkConn('sound-sensor', 'main-board')) { t3Score+=1; report.push(`✅ 声音传感器 ➜ 主控板 IN口 (+1分)`); } 
+                else { report.push(`❌ 声音传感器未连接到主控板的输入(IN)端口`); }
+
+                if(checkConn('main-board', 'monitor')) { t3Score+=1; report.push(`✅ 主控板 OUT口 ➜ 显示屏 (+1分)`); } 
+                else { report.push(`❌ 显示屏未接入主控板输出(OUT)端口`); }
+
+                if(checkConn('main-board', 'led-light')) { t3Score+=1; report.push(`✅ 主控板 OUT口 ➜ LED灯 (+1分)`); } 
+                else { report.push(`❌ LED灯未接入主控板输出(OUT)端口`); }
+
+                if(checkConn('main-board', 'buzzer')) { t3Score+=1; report.push(`✅ 主控板 OUT口 ➜ 蜂鸣器 (+1分)`); } 
+                else { report.push(`❌ 蜂鸣器未接入主控板输出(OUT)端口`); }
+            } else {
+                report.push(`❌ 实验区没有主控板，无法评分连线！`);
+            }
+            total += t3Score;
+
+            const tElem = document.getElementById('score-total');
+            tElem.innerText = `${total} / 10`;
+            tElem.className = total >= 6 ? 'score-pass' : 'score-fail';
+            document.getElementById('score-details').innerHTML = report.join('<br>');
+            document.getElementById('score-overlay').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>

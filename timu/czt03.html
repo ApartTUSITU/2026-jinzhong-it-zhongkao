@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第三题 网络命令基础应用 - 虚拟终端</title>
+    <style>
+        :root {
+            --primary-color: #0f0;
+            --bg-color: rgba(10, 15, 10, 0.85);
+            --panel-bg: rgba(0, 30, 0, 0.6);
+            --border-glow: 0 0 10px #0f0, inset 0 0 10px #0f0;
+            --text-glow: 0 0 5px #0f0;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            background-color: #000;
+            color: var(--primary-color);
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        /* Canvas 背景 */
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* 扫描线特效 */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background: var(--bg-color);
+            border: 1px solid var(--primary-color);
+            box-shadow: var(--border-glow);
+            border-radius: 5px;
+            backdrop-filter: blur(5px);
+        }
+
+        h1, h2 {
+            text-align: center;
+            text-transform: uppercase;
+            text-shadow: var(--text-glow);
+            border-bottom: 1px dashed var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        .task-section {
+            margin-bottom: 30px;
+            padding: 15px;
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        /* 任务一：拖拽区样式 */
+        .drag-container {
+            display: flex;
+            gap: 20px;
+        }
+        .commands-pool {
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-content: flex-start;
+        }
+        .command-item {
+            padding: 8px 15px;
+            border: 1px solid var(--primary-color);
+            background: rgba(0, 50, 0, 0.8);
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 0 5px var(--primary-color);
+            transition: all 0.2s;
+        }
+        .command-item:active { cursor: grabbing; }
+        .command-item:hover { background: var(--primary-color); color: #000; }
+        
+        .scenarios { flex: 2; display: flex; flex-direction: column; gap: 10px; }
+        .scenario-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 20, 0, 0.8);
+            padding: 10px;
+            border-left: 3px solid var(--primary-color);
+        }
+        .drop-zone {
+            width: 100px;
+            height: 35px;
+            border: 1px dashed var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.5);
+        }
+
+        /* 任务二：终端样式 */
+        .terminal {
+            background: #000;
+            border: 1px solid #333;
+            height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+            box-shadow: inset 0 0 10px #000;
+            font-size: 14px;
+        }
+        .terminal-output { white-space: pre-wrap; margin-bottom: 5px; color: #ccc; }
+        .terminal-input-line { display: flex; align-items: center; }
+        .prompt { margin-right: 5px; color: #ccc; }
+        #cmd-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-family: inherit;
+            font-size: inherit;
+            outline: none;
+        }
+
+        /* 任务三：单选题样式 */
+        .radio-group label {
+            display: block;
+            margin: 10px 0;
+            cursor: pointer;
+            padding: 8px;
+            border: 1px solid transparent;
+            transition: all 0.3s;
+        }
+        .radio-group label:hover {
+            border: 1px solid var(--primary-color);
+            background: rgba(0, 255, 0, 0.1);
+        }
+
+        /* 按钮与弹窗 */
+        .submit-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            background: rgba(0, 50, 0, 0.8);
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+            box-shadow: var(--border-glow);
+            transition: all 0.3s;
+            font-family: 'Consolas', monospace;
+        }
+        .submit-btn:hover { background: var(--primary-color); color: #000; }
+
+        #result-modal {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 20, 0, 0.95);
+            border: 2px solid var(--primary-color);
+            box-shadow: 0 0 30px var(--primary-color);
+            padding: 30px;
+            z-index: 10000;
+            text-align: center;
+            min-width: 300px;
+        }
+        .score-display { font-size: 48px; font-weight: bold; margin: 20px 0; text-shadow: var(--text-glow); }
+        .close-btn { background: transparent; border: 1px solid var(--primary-color); color: var(--primary-color); padding: 5px 15px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <canvas id="matrix-bg"></canvas>
+    <div class="scanlines"></div>
+
+    <div class="container">
+        <h1>[SYS.LOGIN] 校园信息科技小助手 - 考核终端</h1>
+        <p style="text-align:center; opacity:0.8;">>>> 倒计时：距五月考核系统上线还有未知天数... 请先在模拟环境中证明你的能力 <<<</p>
+
+        <div class="task-section">
+            <h2>任务一 【命令场景配对】 (5分)</h2>
+            <p>说明：请将左侧的命令拖动到右侧对应的使用场景中。</p>
+            <div class="drag-container">
+                <div class="commands-pool" id="commands-pool">
+                    <div class="command-item" draggable="true" id="cmd1" data-cmd="ping">ping</div>
+                    <div class="command-item" draggable="true" id="cmd2" data-cmd="notepad">notepad</div>
+                    <div class="command-item" draggable="true" id="cmd3" data-cmd="ipconfig">ipconfig</div>
+                    <div class="command-item" draggable="true" id="cmd4" data-cmd="tracert">tracert</div>
+                    <div class="command-item" draggable="true" id="cmd5" data-cmd="cmd">cmd</div>
+                    <div class="command-item" draggable="true" id="cmd6" data-cmd="netstat">netstat</div>
+                    <div class="command-item" draggable="true" id="cmd7" data-cmd="calc">calc</div>
+                </div>
+                <div class="scenarios">
+                    <div class="scenario-row">
+                        <span>1. 测试电脑与服务器/网关的连通情况</span>
+                        <div class="drop-zone" data-target="ping"></div>
+                    </div>
+                    <div class="scenario-row">
+                        <span>2. 查看本机的网络连接状态（是否有正常连接）</span>
+                        <div class="drop-zone" data-target="netstat"></div>
+                    </div>
+                    <div class="scenario-row">
+                        <span>3. 查看本机的IP地址、子网掩码等网络配置</span>
+                        <div class="drop-zone" data-target="ipconfig"></div>
+                    </div>
+                    <div class="scenario-row">
+                        <span>4. 跟踪访问目标网站时经过的网络路径</span>
+                        <div class="drop-zone" data-target="tracert"></div>
+                    </div>
+                    <div class="scenario-row">
+                        <span>5. 打开命令行操作界面，执行各类网络命令</span>
+                        <div class="drop-zone" data-target="cmd"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="task-section">
+            <h2>任务二 【故障诊断】命令实操 (4分)</h2>
+            <p>说明：机房有台电脑无法访问校园官网(www.xxschool.com)，已知网关地址为192.168.1.1。请在下方虚拟终端中键入命令完成排查。</p>
+            <ul style="opacity:0.8; font-size: 14px;">
+                <li>检查本地的网络配置</li>
+                <li>测试与网关的连通性</li>
+                <li>测试域名解析</li>
+                <li>检查网络连接状态</li>
+            </ul>
+            <div class="terminal" id="terminal-window" onclick="document.getElementById('cmd-input').focus()">
+                <div class="terminal-output" id="term-out">Microsoft Windows [版本 10.0.19045.2965]<br>(c) Microsoft Corporation。保留所有权利。<br><br></div>
+                <div class="terminal-input-line">
+                    <span class="prompt">C:\Users\Student></span>
+                    <input type="text" id="cmd-input" autocomplete="off" spellcheck="false">
+                </div>
+            </div>
+        </div>
+
+        <div class="task-section">
+            <h2>任务三 【故障处理】推理选择 (1分)</h2>
+            <p>经过上述排查，你发现：电脑能ping通网关(192.168.1.1)，但ping校园官网域名(www.xxschool.com)时失败。以下四种情况中，<b>最不可能</b>导致此故障的是( )</p>
+            <div class="radio-group">
+                <label><input type="radio" name="q3" value="A"> A. 输入的官网地址有误（例如误输为www.xxschoo.com）</label>
+                <label><input type="radio" name="q3" value="B"> B. 电脑的网线没有插紧，导致网络连接中断</label>
+                <label><input type="radio" name="q3" value="C"> C. 提供域名解析的DNS服务器出现故障，无法将网址转换为IP地址</label>
+                <label><input type="radio" name="q3" value="D"> D. 本地浏览器积累了过多的缓存和Cookie，导致网页无法正常加载</label>
+            </div>
+        </div>
+
+        <button class="submit-btn" onclick="submitExam()">>>> 提交考核数据并分析 <<<</button>
+    </div>
+
+    <div id="result-modal">
+        <h2>[分析完成] 考核结果</h2>
+        <div class="score-display" id="final-score">0 / 10</div>
+        <div id="score-details" style="text-align: left; margin-bottom: 20px; opacity: 0.9;"></div>
+        <button class="close-btn" onclick="document.getElementById('result-modal').style.display='none'">关闭系统</button>
+    </div>
+
+    <script>
+        // --- Canvas 代码雨背景 ---
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array.from({length: columns}).map(() => 1);
+        
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        // --- 任务一：拖拽逻辑 ---
+        const items = document.querySelectorAll('.command-item');
+        const zones = document.querySelectorAll('.drop-zone');
+        const pool = document.getElementById('commands-pool');
+        let draggedItem = null;
+
+        items.forEach(item => {
+            item.addEventListener('dragstart', function() {
+                draggedItem = this;
+                setTimeout(() => this.style.opacity = '0.5', 0);
+            });
+            item.addEventListener('dragend', function() {
+                setTimeout(() => this.style.opacity = '1', 0);
+                draggedItem = null;
+            });
+        });
+
+        zones.forEach(zone => {
+            zone.addEventListener('dragover', e => e.preventDefault());
+            zone.addEventListener('dragenter', function(e) {
+                e.preventDefault();
+                this.style.background = 'rgba(0, 255, 0, 0.2)';
+            });
+            zone.addEventListener('dragleave', function() {
+                this.style.background = 'rgba(0,0,0,0.5)';
+            });
+            zone.addEventListener('drop', function() {
+                this.style.background = 'rgba(0,0,0,0.5)';
+                if (draggedItem) {
+                    // 如果框里已经有东西，退回原处
+                    if(this.children.length > 0) {
+                        pool.appendChild(this.children[0]);
+                    }
+                    this.appendChild(draggedItem);
+                }
+            });
+        });
+        
+        // 允许拖回备选区
+        pool.addEventListener('dragover', e => e.preventDefault());
+        pool.addEventListener('drop', function() {
+            if (draggedItem) this.appendChild(draggedItem);
+        });
+
+        // --- 任务二：终端模拟器 ---
+        const termInput = document.getElementById('cmd-input');
+        const termOut = document.getElementById('term-out');
+        const termWindow = document.getElementById('terminal-window');
+        
+        // 记录任务2的得分状态
+        let task2Score = {
+            ipconfig: false,
+            pingGw: false,
+            pingDomain: false,
+            netstat: false
+        };
+
+        function printToTerm(text) {
+            termOut.innerHTML += text + '<br>';
+            termWindow.scrollTop = termWindow.scrollHeight;
+        }
+
+        termInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const cmdLine = this.value.trim();
+                const cmdLower = cmdLine.toLowerCase();
+                printToTerm(`C:\\Users\\Student> ${cmdLine}`);
+                this.value = '';
+
+                if (cmdLower === '') return;
+
+                // 模拟命令解析 (根据评分细则)
+                if (cmdLower === 'ipconfig' || cmdLower === 'ipconfig/all' || cmdLower === 'ipconfig /all') {
+                    task2Score.ipconfig = true;
+                    printToTerm(`
+Windows IP 配置
+以太网适配器 以太网:
+   连接特定的 DNS 后缀 . . . . . . . :
+   本地链接 IPv6 地址. . . . . . . . : fe80::a1b2:c3d4:e5f6:7890%12
+   IPv4 地址 . . . . . . . . . . . . : 192.168.1.105
+   子网掩码  . . . . . . . . . . . . : 255.255.255.0
+   默认网关. . . . . . . . . . . . . : 192.168.1.1`);
+                } 
+                else if (cmdLower === 'ping 192.168.1.1') {
+                    task2Score.pingGw = true;
+                    printToTerm(`
+正在 Ping 192.168.1.1 具有 32 字节的数据:
+来自 192.168.1.1 的回复: 字节=32 时间<1ms TTL=64
+来自 192.168.1.1 的回复: 字节=32 时间<1ms TTL=64
+来自 192.168.1.1 的回复: 字节=32 时间<1ms TTL=64
+来自 192.168.1.1 的回复: 字节=32 时间<1ms TTL=64
+
+192.168.1.1 的 Ping 统计信息:
+    数据包: 已发送 = 4，已接收 = 4，丢失 = 0 (0% 丢失)，`);
+                }
+                else if (cmdLower === 'ping www.xxschool.com') {
+                    task2Score.pingDomain = true;
+                    printToTerm(`<span style="color:#ff5555;">Ping 请求找不到主机 www.xxschool.com。请检查该名称，然后重试。</span>`);
+                }
+                else if (cmdLower === 'netstat' || cmdLower === 'netstat -an' || cmdLower === 'netstat -a -n') {
+                    task2Score.netstat = true;
+                    printToTerm(`
+活动连接
+  协议  本地地址          外部地址        状态
+  TCP   0.0.0.0:135       0.0.0.0:0       LISTENING
+  TCP   192.168.1.105:139 0.0.0.0:0       LISTENING
+  UDP   0.0.0.0:5050      *:*
+`);
+                }
+                else if (cmdLower === 'cls') {
+                    termOut.innerHTML = '';
+                }
+                else {
+                    printToTerm(`'${cmdLine}' 不是内部或外部命令，也不是可运行的程序或批处理文件。`);
+                }
+                printToTerm(""); // 空行
+            }
+        });
+
+        // --- 考核评分系统 ---
+        function submitExam() {
+            let totalScore = 0;
+            let details = "<ul>";
+
+            // 评判任务一 (满分5分)
+            let task1Score = 0;
+            zones.forEach(zone => {
+                const target = zone.getAttribute('data-target');
+                if (zone.children.length > 0) {
+                    const actual = zone.children[0].getAttribute('data-cmd');
+                    if (actual === target) {
+                        task1Score += 1;
+                    }
+                }
+            });
+            totalScore += task1Score;
+            details += `<li>任务一 (场景配对): 获得 ${task1Score} / 5 分</li>`;
+
+            // 评判任务二 (满分4分)
+            let task2Points = 0;
+            if(task2Score.ipconfig) task2Points++;
+            if(task2Score.pingGw) task2Points++;
+            if(task2Score.pingDomain) task2Points++;
+            if(task2Score.netstat) task2Points++;
+            totalScore += task2Points;
+            details += `<li>任务二 (命令实操): 获得 ${task2Points} / 4 分</li>`;
+
+            // 评判任务三 (满分1分，正确答案为B)
+            let task3Score = 0;
+            const q3Selected = document.querySelector('input[name="q3"]:checked');
+            if (q3Selected && q3Selected.value === 'B') {
+                task3Score = 1;
+            }
+            totalScore += task3Score;
+            details += `<li>任务三 (推理选择): 获得 ${task3Score} / 1 分</li>`;
+
+            details += "</ul>";
+
+            // 显示结果
+            document.getElementById('final-score').innerText = `${totalScore} / 10`;
+            // 根据分数给颜色
+            document.getElementById('final-score').style.color = totalScore >= 6 ? "#0f0" : "#ff5555";
+            document.getElementById('score-details').innerHTML = details;
+            document.getElementById('result-modal').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

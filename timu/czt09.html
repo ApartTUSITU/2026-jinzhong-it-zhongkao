@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能农业大棚 MQTT 监控 - 物联网系统设计</title>
+    <style>
+        /* --- Apple Silver / Minimalist Theme --- */
+        :root {
+            --bg-color: #f5f5f7;
+            --card-bg: #ffffff;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --accent-color: #0071e3; /* Apple Blue */
+            --success-color: #34c759;
+            --error-color: #ff3b30;
+            --border-radius: 18px;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
+            --shadow-md: 0 12px 30px rgba(0,0,0,0.08);
+            --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --code-font: 'SF Mono', 'Menlo', 'Monaco', monospace;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0; padding: 0;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 顶部导航 */
+        header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding: 16px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+        }
+        h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -0.02em; color: #000; }
+        .timer-badge {
+            background: rgba(0,0,0,0.05); padding: 6px 14px; border-radius: 20px;
+            font-family: var(--code-font); font-weight: 600; font-size: 0.9rem; color: #333;
+        }
+
+        /* 场景卡片 */
+        .scenario-box {
+            background: var(--card-bg);
+            margin: 24px auto; max-width: 900px; padding: 24px 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--success-color);
+            line-height: 1.6; color: #333; font-size: 1rem;
+        }
+
+        /* 标签页 */
+        .tabs { 
+            display: flex; justify-content: center; background: #e3e3e8; 
+            padding: 4px; border-radius: 12px; width: fit-content; margin: 0 auto 24px auto;
+        }
+        .tab-btn {
+            background: transparent; border: none; color: #666;
+            padding: 8px 32px; cursor: pointer; border-radius: 9px;
+            font-weight: 500; transition: all 0.2s; font-size: 0.95rem;
+        }
+        .tab-btn.active { background: var(--card-bg); color: #000; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+        /* 主内容 */
+        .container { max-width: 900px; margin: 0 auto; padding-bottom: 100px; }
+        .question-panel {
+            display: none; background: var(--card-bg); padding: 40px; min-height: 480px;
+            border-radius: var(--border-radius); box-shadow: var(--shadow-md);
+            animation: fadeScale 0.3s ease-out;
+        }
+        .question-panel.active { display: block; }
+        @keyframes fadeScale { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        h2 { border-bottom: 1px solid #f0f0f0; padding-bottom: 15px; margin-top: 0; font-weight: 600; font-size: 1.4rem;}
+        .score-badge { float: right; color: var(--success-color); font-size: 1rem; background: rgba(52, 199, 89, 0.1); padding: 4px 10px; border-radius: 8px;}
+        .instruction-tip { color: var(--text-secondary); margin-bottom: 25px; font-size: 0.95rem; }
+
+        /* --- 通用拖拽元素 --- */
+        .drag-pool {
+            margin-top: 30px; padding: 20px; background: #f9f9fb; border-radius: 14px;
+            display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+            border: 1px solid #e5e5ea;
+        }
+        .drag-item {
+            background: #fff; color: #000; padding: 10px 20px;
+            border-radius: 10px; font-weight: 500; cursor: grab; font-family: var(--code-font); font-size: 0.9rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.05);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .drag-item:active { cursor: grabbing; transform: scale(0.96); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+
+        /* --- Q1: MQTT 配置 --- */
+        .code-editor-dark {
+            background: #1e1e1e; border-radius: 14px; padding: 25px;
+            font-family: var(--code-font); color: #d4d4d4; font-size: 1.05rem;
+            line-height: 1.8; box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .ce-kw { color: #569cd6; } /* keyword */
+        .ce-str { color: #ce9178; } /* string */
+        .ce-func { color: #dcdcaa; } /* function */
+        .ce-var { color: #9cdcfe; } /* variable */
+
+        .drop-slot-code {
+            display: inline-block; min-width: 140px; height: 30px; vertical-align: middle;
+            border: 1px dashed #666; border-radius: 6px; background: rgba(255,255,255,0.05);
+            text-align: center; line-height: 30px; color: #4ec9b0; transition: all 0.2s;
+        }
+        .drop-slot-code.drag-over { background: rgba(255,255,255,0.15); border-color: #fff; }
+        .drop-slot-code.filled { border: 1px solid #4ec9b0; background: rgba(78, 201, 176, 0.1); }
+
+        /* --- Q2: 找茬 (代码块) --- */
+        .logic-view {
+            display: flex; flex-direction: column; gap: 8px; max-width: 600px; margin: 0 auto;
+            font-family: var(--code-font);
+        }
+        .logic-line {
+            background: #fff; border: 1px solid #e5e5ea; padding: 12px 20px;
+            border-radius: 8px; display: flex; align-items: center;
+            cursor: pointer; transition: all 0.2s; position: relative;
+        }
+        .logic-line:hover { background: #f0f0f5; transform: translateX(5px); }
+        .logic-line-num { color: #ccc; margin-right: 15px; font-size: 0.8rem; width: 20px; }
+        
+        .logic-line.selected-wrong { 
+            border-color: var(--error-color); background: rgba(255, 59, 48, 0.05); 
+        }
+        .logic-line.selected-wrong::after {
+            content: "⚠️ 顺序错误"; color: var(--error-color); font-size: 0.8rem; font-weight: bold;
+            position: absolute; right: 15px;
+        }
+
+        /* --- Q3: 连线 (闭环拖拽) --- */
+        .loop-container {
+            display: flex; align-items: center; justify-content: center; gap: 15px; margin-top: 40px;
+        }
+        .loop-box {
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .loop-arrow { color: #ccc; font-size: 1.5rem; }
+        
+        .flow-slot {
+            width: 140px; height: 60px; background: #fff; border: 2px dashed #d1d1d6;
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; font-weight: 600; color: var(--accent-color); transition: all 0.2s;
+        }
+        .flow-slot.drag-over { border-color: var(--accent-color); background: #eef7ff; }
+        .flow-slot.filled { border-style: solid; background: #fff; color: #000; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+        /* 提交按钮 */
+        .fab-submit {
+            position: fixed; bottom: 30px; right: 30px;
+            background: #000; color: #fff;
+            padding: 16px 40px; border-radius: 40px; border: none; font-size: 1rem; font-weight: 600;
+            cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transition: transform 0.2s; z-index: 200;
+        }
+        .fab-submit:hover { transform: scale(1.05); background: #1a1a1a; }
+
+        /* 弹窗 */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.7); backdrop-filter: blur(10px); z-index: 1000;
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: #fff; padding: 40px; width: 420px; text-align: center; border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15); border: 1px solid rgba(0,0,0,0.05);
+        }
+        .score-circle {
+            width: 100px; height: 100px; border-radius: 50%; margin: 0 auto 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.5rem; font-weight: 800; color: var(--success-color);
+            background: rgba(52, 199, 89, 0.1); border: 4px solid var(--success-color);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>🌱 智能农业大棚 MQTT 远程监控</h1>
+        <div style="font-size:0.9rem; color:#86868b; margin-top:4px;">物联网 (IoT) 云端通信 | 难度：⭐⭐⭐</div>
+    </div>
+    <div class="timer-badge">
+        ⏳ <span id="countdown">15:00</span>
+    </div>
+</header>
+
+<div class="scenario-box">
+    <strong>📋 任务简报：</strong> 为了让老师远程监控生物园地，系统需通过 <strong>MQTT协议</strong> 将土壤湿度实时上传至云端。若湿度过低，自动触发灌溉。你需要配置上传数据的 Payload 格式，排查代码逻辑错误，并理清灌溉系统的控制闭环。
+</div>
+
+<div class="tabs">
+    <div class="tab-btn active" onclick="switchTab('q1', 0)">1. 协议配置</div>
+    <div class="tab-btn" onclick="switchTab('q2', 1)">2. 逻辑排查</div>
+    <div class="tab-btn" onclick="switchTab('q3', 2)">3. 系统闭环</div>
+</div>
+
+<div class="container">
+
+    <div id="q1" class="question-panel active">
+        <h2>【填空题】MQTT 消息构建 <span class="score-badge">3分</span></h2>
+        <p class="instruction-tip">请将正确的变量转换格式拖入 Payload 位置。注意 MQTT 传输通常需要字符串或字节流。</p>
+        
+        <div class="code-editor-dark">
+            <div><span class="ce-kw">topic</span> = <span class="ce-str">"school/garden/soil"</span></div>
+            <div style="margin-top:10px;"><span class="ce-kw"># 读取湿度原始数值 (int)</span></div>
+            <div><span class="ce-var">humidity_value</span> = <span class="ce-func">read_sensor</span>()</div>
+            <div style="margin-top:20px;"><span class="ce-kw"># 发布消息到云端</span></div>
+            <div><span class="ce-var">client</span>.<span class="ce-func">publish</span>(</div>
+            <div style="padding-left:20px;">topic,</div>
+            <div style="padding-left:20px;">payload = <div class="drop-slot-code" id="slot-payload" ondrop="drop(event)" ondragover="allowDrop(event)"></div></div>
+            <div>)</div>
+        </div>
+
+        <div class="drag-pool" id="pool-q1">
+            <div class="drag-item" draggable="true" ondragstart="drag(event)" id="opt-str">str(humidity_value)</div>
+            <div class="drag-item" draggable="true" ondragstart="drag(event)" id="opt-raw">humidity_value</div>
+            <div class="drag-item" draggable="true" ondragstart="drag(event)" id="opt-hello">"Hello World"</div>
+        </div>
+    </div>
+
+    <div id="q2" class="question-panel">
+        <h2>【找茬题】通信逻辑排查 <span class="score-badge">4分</span></h2>
+        <p class="instruction-tip">现象：APP上收到的数据一直是 "0"。请分析代码执行流程，点击下方<strong>执行顺序错误</strong>的代码块。</p>
+
+        <div class="logic-view">
+            <div class="logic-line" onclick="markLogic(this, false)">
+                <div class="logic-line-num">1</div>
+                <div><span style="color:#0071e3">void</span> <span style="color:#d0006f">loop</span>() {</div>
+            </div>
+            
+            <div class="logic-line" id="line-err" onclick="markLogic(this, true)">
+                <div class="logic-line-num">2</div>
+                <div>&nbsp;&nbsp;mqtt_publish(<span style="color:#c41a16">"soil"</span>, humidity);</div>
+            </div>
+
+            <div class="logic-line" onclick="markLogic(this, false)">
+                <div class="logic-line-num">3</div>
+                <div>&nbsp;&nbsp;humidity = dht.readHumidity();</div>
+            </div>
+
+            <div class="logic-line" onclick="markLogic(this, false)">
+                <div class="logic-line-num">4</div>
+                <div>&nbsp;&nbsp;delay(2000);</div>
+            </div>
+            <div class="logic-line" onclick="markLogic(this, false)">
+                <div class="logic-line-num">5</div>
+                <div>}</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="q3" class="question-panel">
+        <h2>【排序题】灌溉系统闭环 <span class="score-badge">3分</span></h2>
+        <p class="instruction-tip">请按数据流向（感知 -> 决策 -> 执行）连接各个模块。</p>
+
+        <div class="loop-container">
+            <div class="loop-box">
+                <div class="flow-slot" id="step-1" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                <div style="font-size:0.8rem; color:#aaa; margin-top:5px;">输入</div>
+            </div>
+            <div class="loop-arrow">→</div>
+            
+            <div class="loop-box">
+                <div class="flow-slot" id="step-2" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                <div style="font-size:0.8rem; color:#aaa; margin-top:5px;">处理</div>
+            </div>
+            <div class="loop-arrow">→</div>
+            
+            <div class="loop-box">
+                <div class="flow-slot" id="step-3" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                <div style="font-size:0.8rem; color:#aaa; margin-top:5px;">控制</div>
+            </div>
+            <div class="loop-arrow">→</div>
+            
+            <div class="loop-box">
+                <div class="flow-slot" id="step-4" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                <div style="font-size:0.8rem; color:#aaa; margin-top:5px;">输出</div>
+            </div>
+        </div>
+
+        <div class="drag-pool" id="pool-q3">
+            <div class="drag-item" draggable="true" ondragstart="drag(event)" id="item-sensor">土壤湿度传感器</div>
+            <div class="drag-item" draggable="true" ondragstart="drag(event)" id="item-mcu">主控板 (决策)</div>
+            <div class="drag-item" draggable="true" ondragstart="drag(event)" id="item-relay">继电器 (开关)</div>
+            <div class="drag-item" draggable="true" ondragstart="drag(event)" id="item-pump">水泵</div>
+        </div>
+    </div>
+
+</div>
+
+<button class="fab-submit" onclick="submitExam()">✅ 提交设计</button>
+
+<div class="modal" id="resultModal">
+    <div class="modal-content">
+        <div class="score-circle" id="finalScore">0</div>
+        <h3 style="margin-top:0;">系统测试报告</h3>
+        <div id="resultDetails" style="text-align:left; color:#666; margin-top:20px; line-height:1.6;"></div>
+        <button onclick="location.reload()" style="margin-top:25px; padding:12px 35px; border:none; background:#000; color:white; border-radius:20px; cursor:pointer; font-weight:600;">重新测试</button>
+    </div>
+</div>
+
+<script>
+    // 倒计时
+    let timeLimit = 15 * 60;
+    function startTimer() {
+        const el = document.getElementById('countdown');
+        let timer = setInterval(() => {
+            let m = Math.floor(timeLimit / 60);
+            let s = timeLimit % 60;
+            el.textContent = `${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+            if (timeLimit <= 0) { clearInterval(timer); submitExam(); }
+            timeLimit--;
+        }, 1000);
+    }
+    window.onload = startTimer;
+
+    // 页面切换
+    function switchTab(tabId, index) {
+        document.querySelectorAll('.question-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-btn')[index].classList.add('active');
+    }
+
+    // --- 拖拽逻辑 ---
+    function allowDrop(ev) { ev.preventDefault(); ev.target.classList.add('drag-over'); }
+    function drag(ev) { 
+        ev.dataTransfer.setData("id", ev.target.id); 
+        ev.dataTransfer.setData("txt", ev.target.innerText);
+    }
+    function drop(ev) {
+        ev.preventDefault(); ev.target.classList.remove('drag-over');
+        let id = ev.dataTransfer.getData("id");
+        let txt = ev.dataTransfer.getData("txt");
+        
+        // 视觉填充
+        ev.target.innerText = txt;
+        ev.target.setAttribute('data-val', id);
+        ev.target.classList.add('filled');
+        
+        // 特殊处理代码样式
+        if(ev.target.id === 'slot-payload') {
+            ev.target.style.color = '#ce9178'; // String color
+        }
+    }
+
+    // --- Q2: 找茬逻辑 ---
+    let q2SelectedCorrectly = false;
+    function markLogic(el, isCorrect) {
+        // 清除其他标记
+        document.querySelectorAll('.logic-line').forEach(l => l.classList.remove('selected-wrong'));
+        
+        // 标记当前 (红色高亮)
+        el.classList.add('selected-wrong');
+        
+        // 记录结果
+        q2SelectedCorrectly = isCorrect;
+    }
+
+    // --- 评分 ---
+    function submitExam() {
+        let score = 0;
+        let report = [];
+
+        // Q1
+        let payload = document.getElementById('slot-payload').getAttribute('data-val');
+        if(payload === 'opt-str') {
+            score += 3;
+            report.push("<span style='color:var(--success-color)'>✅ 1.协议配置：Payload 格式转换正确 (3分)</span>");
+        } else {
+            report.push("<span style='color:var(--error-color)'>❌ 1.协议配置：MQTT 发送数值需转换为字符串或字节</span>");
+        }
+
+        // Q2
+        if(q2SelectedCorrectly) {
+            score += 4; 
+            report.push("<span style='color:var(--success-color)'>✅ 2.逻辑排查：成功定位“先发后读”的时序错误 (4分)</span>");
+        } else {
+            report.push("<span style='color:var(--error-color)'>❌ 2.逻辑排查：未找到执行顺序错误的代码行</span>");
+        }
+
+        // Q3
+        let s1 = document.getElementById('step-1').getAttribute('data-val');
+        let s2 = document.getElementById('step-2').getAttribute('data-val');
+        let s3 = document.getElementById('step-3').getAttribute('data-val');
+        let s4 = document.getElementById('step-4').getAttribute('data-val');
+
+        if(s1==='item-sensor' && s2==='item-mcu' && s3==='item-relay' && s4==='item-pump') {
+            score += 3;
+            report.push("<span style='color:var(--success-color)'>✅ 3.系统闭环：感知控制流向正确 (3分)</span>");
+        } else {
+            report.push("<span style='color:var(--error-color)'>❌ 3.系统闭环：顺序有误 (传感器->主控->继电器->水泵)</span>");
+        }
+
+        document.getElementById('finalScore').innerText = score;
+        document.getElementById('resultDetails').innerHTML = report.join('<br>');
+        document.getElementById('resultModal').style.display = 'flex';
+    }
+
+    // 随机打乱 Q3 选项
+    const pool = document.getElementById('pool-q3');
+    for (let i = pool.children.length; i >= 0; i--) {
+        pool.appendChild(pool.children[Math.random() * i | 0]);
+    }
+</script>
+
+</body>
+</html>

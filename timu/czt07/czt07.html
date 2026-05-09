@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>未来考场：第七题 电影票价逻辑完善模拟</title>
+    <style>
+        :root {
+            --bg-color: #050a14;
+            --panel-bg: rgba(10, 25, 47, 0.85);
+            --primary-glow: #00f2fe;
+            --secondary-glow: #4facfe;
+            --correct-glow: #00ff66;
+            --wrong-glow: #ff3366;
+            --text-color: #c9d1d9;
+            --border-color: rgba(79, 172, 254, 0.4);
+            --font-family: 'Orbitron', 'Microsoft YaHei', sans-serif;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            user-select: none;
+        }
+
+        /* 动态背景图层 */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* 整体布局 */
+        .exam-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 15px;
+            box-sizing: border-box;
+            gap: 15px;
+        }
+
+        /* 头部状态栏 */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.2);
+            border-radius: 8px;
+            backdrop-filter: blur(5px);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            color: var(--primary-glow);
+            text-shadow: 0 0 10px var(--primary-glow);
+            letter-spacing: 2px;
+        }
+
+        .status-info {
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sci-fi-loader {
+            width: 18px;
+            height: 18px;
+            border: 3px solid var(--primary-glow);
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* 主体内容区：左右分栏 */
+        .main-content {
+            display: flex;
+            flex: 1;
+            gap: 15px;
+            overflow: hidden;
+        }
+
+        /* 左侧：图片展示区 */
+        #flowchart-area {
+            flex: 6.5; 
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            position: relative;
+            overflow: auto; /* 允许滚动 */
+            backdrop-filter: blur(5px);
+            text-align: center; /* 让图片居中 */
+        }
+
+        #main-flowchart {
+            width: 100%; /* 默认占满宽度 */
+            height: auto;
+            object-fit: contain; 
+            filter: drop-shadow(0 0 8px rgba(79, 172, 254, 0.4));
+            transition: width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); /* 平滑缩放动画 */
+            vertical-align: middle;
+            transform-origin: top center;
+        }
+
+        /* 新增：右下角悬浮放大缩小控制栏 */
+        .zoom-controls {
+            position: fixed; /* 使用 fixed 或 absolute 悬浮在右上角/右下角 */
+            bottom: 40px;
+            right: 36%; /* 根据右侧面板宽度调整位置，使其停留在图片区右下角 */
+            display: flex;
+            gap: 8px;
+            background: rgba(10, 25, 47, 0.7);
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--primary-glow);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+
+        .zoom-btn {
+            background: rgba(79, 172, 254, 0.1);
+            border: 1px solid var(--border-color);
+            color: var(--primary-glow);
+            width: 35px;
+            height: 35px;
+            font-size: 1.5rem;
+            line-height: 1;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: var(--font-family);
+        }
+
+        .zoom-btn:hover {
+            background: rgba(79, 172, 254, 0.4);
+            color: white;
+            box-shadow: 0 0 10px var(--primary-glow);
+            transform: scale(1.1);
+            border-color: white;
+        }
+
+        .zoom-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 右侧：交互控制台 */
+        #interaction-panel {
+            flex: 3.5; 
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            backdrop-filter: blur(5px);
+            position: relative;
+            z-index: 11;
+        }
+
+        /* 题号导航 */
+        .question-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            flex: 1;
+            min-width: 45px;
+            background: rgba(79, 172, 254, 0.1);
+            border: 1px solid var(--border-color);
+            color: var(--secondary-glow);
+            padding: 10px 5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .nav-btn.active {
+            background: rgba(79, 172, 254, 0.5);
+            color: white;
+            box-shadow: 0 0 12px var(--secondary-glow);
+            border-color: var(--primary-glow);
+        }
+
+        .nav-btn.filled {
+            border-bottom: 3px solid var(--correct-glow);
+        }
+
+        /* 选项内容区 */
+        .options-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: white;
+            line-height: 1.5;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+            border-left: 4px solid var(--primary-glow);
+            padding-left: 10px;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            padding: 16px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-card:hover {
+            background: rgba(79, 172, 254, 0.15);
+            border-color: var(--secondary-glow);
+            transform: translateX(5px);
+        }
+
+        .option-card.selected {
+            background: rgba(79, 172, 254, 0.3);
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+        }
+
+        .option-prefix {
+            color: var(--primary-glow);
+            font-weight: bold;
+            margin-right: 15px;
+            font-size: 1.2rem;
+        }
+
+        /* 底部提交区 */
+        .action-area {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .score-display {
+            font-size: 2.5rem;
+            color: var(--correct-glow);
+            text-shadow: 0 0 20px var(--correct-glow);
+            visibility: hidden;
+            font-weight: bold;
+        }
+
+        .score-display::after {
+            content: ' 分';
+            font-size: 1rem;
+            color: white;
+            text-shadow: none;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            color: #000;
+            padding: 15px 35px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            font-family: var(--font-family);
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+        }
+
+        .submit-btn:hover {
+            box-shadow: 0 0 25px var(--primary-glow);
+            transform: scale(1.05);
+        }
+
+        .submit-btn:disabled {
+            background: #555;
+            color: #999;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 结果反馈动画 */
+        .option-card.correct-ans {
+            background: rgba(0, 255, 102, 0.2) !important;
+            border-color: var(--correct-glow) !important;
+            box-shadow: 0 0 15px rgba(0, 255, 102, 0.4);
+        }
+
+        .option-card.correct-ans::after {
+            content: '✓ 正确';
+            margin-left: auto;
+            color: var(--correct-glow);
+            font-weight: bold;
+        }
+
+        .option-card.wrong-ans {
+            background: rgba(255, 51, 102, 0.2) !important;
+            border-color: var(--wrong-glow) !important;
+            box-shadow: 0 0 15px rgba(255, 51, 102, 0.4);
+        }
+
+        .option-card.wrong-ans::after {
+            content: '✗ 错误';
+            margin-left: auto;
+            color: var(--wrong-glow);
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="exam-container">
+    <header>
+        <h1>SYSTEM // 电影院票价计算逻辑完善测试</h1>
+        <div class="status-info">
+            <span class="sci-fi-loader"></span> 
+            <span id="system-status">逻辑节点扫描中...</span>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <main id="flowchart-area">
+            <img src="7ti.png" alt="题目流程图" id="main-flowchart">
+            
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomImage(20)" title="放大">+</button>
+                <button class="zoom-btn" onclick="zoomImage(-20)" title="缩小">-</button>
+                <button class="zoom-btn" onclick="resetZoom()" title="恢复默认大小" style="font-size: 1.2rem;">⟲</button>
+            </div>
+        </main>
+
+        <aside id="interaction-panel">
+            <nav class="question-nav" id="q-nav">
+                </nav>
+
+            <section class="options-content" id="q-content">
+                </section>
+
+            <div class="action-area">
+                <div class="score-display" id="total-score">0</div>
+                <button class="submit-btn" id="submit-btn" onclick="submitExam()">提交协议并评分</button>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 0. 图片缩放控制逻辑 (新增)
+    // ==========================================
+    let currentZoom = 100; // 初始宽度百分比
+
+    function zoomImage(step) {
+        const img = document.getElementById('main-flowchart');
+        currentZoom += step;
+        
+        // 限制最大最小缩放比例 (30% 到 300%)
+        if (currentZoom < 30) currentZoom = 30;
+        if (currentZoom > 300) currentZoom = 300;
+        
+        img.style.width = currentZoom + '%';
+    }
+
+    function resetZoom() {
+        const img = document.getElementById('main-flowchart');
+        currentZoom = 100;
+        img.style.width = '100%';
+    }
+
+    // ==========================================
+    // 1. 数据配置区
+    // ==========================================
+    const examData = {
+        questions: [
+            { id: "1", title: "节点 (1)", text: "请根据项目要求，在流程图空缺（1）处填入最合适的逻辑：", options: ["变量m保存顾客年龄", "变量a保存顾客年龄", "变量a保存电影原价", "输出m值"], correctIndex: 1, score: 2 },
+            { id: "2", title: "节点 (2)", text: "请根据项目要求，在流程图空缺（2）处填入最合适的逻辑：", options: ["输入m", "a=50", "输入a", "m=m*0.5"], correctIndex: 2, score: 2 },
+            { id: "3", title: "节点 (3)", text: "请根据项目要求，在流程图空缺（3）处填入最合适的逻辑：", options: ["a<12", "a>12", "a<=60", "a>=60"], correctIndex: 0, score: 2 },
+            { id: "4", title: "节点 (4)", text: "请根据项目要求，在流程图空缺（4）处填入最合适的逻辑：", options: ["m=50", "m=a*0.8", "m=m*0.5", "m=m*0.8"], correctIndex: 3, score: 2 },
+            { id: "5", title: "节点 (5)", text: "请根据项目要求，在流程图空缺（5）处填入最合适的逻辑：", options: ["输出a值", "输入m值", "输出m值", "结束程序"], correctIndex: 2, score: 2 }
+        ]
+    };
+
+    let studentAnswers = {};
+    let isSubmitted = false;
+
+    // ==========================================
+    // 2. 初始化和 UI 生成
+    // ==========================================
+    function initExam() {
+        const nav = document.getElementById('q-nav');
+        
+        examData.questions.forEach((q, index) => {
+            const btn = document.createElement('div');
+            btn.className = 'nav-btn';
+            btn.id = `nav-${q.id}`;
+            btn.innerText = `(${q.id})`;
+            btn.onclick = () => showQuestion(index);
+            nav.appendChild(btn);
+            studentAnswers[q.id] = null;
+        });
+
+        showQuestion(0);
+        initBgCanvas();
+    }
+
+    // ==========================================
+    // 3. 交互逻辑
+    // ==========================================
+    function showQuestion(index) {
+        const q = examData.questions[index];
+        const contentArea = document.getElementById('q-content');
+        
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`nav-${q.id}`).classList.add('active');
+
+        let optionsHtml = '';
+        const prefixes = ['A', 'B', 'C', 'D']; 
+        
+        q.options.forEach((opt, i) => {
+            const isSelected = studentAnswers[q.id] === i ? 'selected' : '';
+            let extraClass = '';
+            let clickEvent = `onclick="selectOption('${q.id}', ${i})"`;
+            
+            if (isSubmitted) {
+                clickEvent = ''; 
+                if (i === q.correctIndex) extraClass = 'correct-ans';
+                else if (isSelected) extraClass = 'wrong-ans';
+            }
+
+            optionsHtml += `
+                <div class="option-card ${isSelected} ${extraClass}" ${clickEvent}>
+                    <span class="option-prefix">[${prefixes[i]}]</span>
+                    <span class="option-text">${opt}</span>
+                </div>
+            `;
+        });
+
+        contentArea.innerHTML = `
+            <div class="question-text">目标定位：空缺节点 ${q.id} <br><span style="font-size:0.9rem; color:#aaa">${q.text}</span></div>
+            <div class="options-grid">
+                ${optionsHtml}
+            </div>
+        `;
+    }
+
+    function selectOption(qId, optionIndex) {
+        if (isSubmitted) return; 
+        studentAnswers[qId] = optionIndex;
+        document.getElementById(`nav-${qId}`).classList.add('filled');
+        
+        const currentIndex = examData.questions.findIndex(q => q.id === qId);
+        showQuestion(currentIndex);
+    }
+
+    // ==========================================
+    // 4. 评分与反馈
+    // ==========================================
+    function submitExam() {
+        if (isSubmitted) return;
+
+        let answeredCount = 0;
+        for (let key in studentAnswers) {
+            if (studentAnswers[key] !== null) answeredCount++;
+        }
+
+        if (answeredCount < examData.questions.length) {
+            if (!confirm("警告：检测到未填写的逻辑节点！是否强制提交？")) return;
+        }
+
+        isSubmitted = true;
+        let totalScore = 0;
+
+        examData.questions.forEach((q) => {
+            if (studentAnswers[q.id] === q.correctIndex) {
+                totalScore += q.score;
+            }
+        });
+
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.innerText = "测评完成";
+        document.getElementById('system-status').innerText = "逻辑校验已完成";
+        document.getElementById('system-status').style.color = "var(--correct-glow)";
+
+        const scoreDisplay = document.getElementById('total-score');
+        scoreDisplay.style.visibility = 'visible';
+        animateScore(0, totalScore);
+
+        const activeNav = document.querySelector('.nav-btn.active');
+        const currentIndex = examData.questions.findIndex(q => `nav-${q.id}` === activeNav.id);
+        showQuestion(currentIndex);
+    }
+
+    function animateScore(start, end) {
+        const obj = document.getElementById('total-score');
+        let current = start;
+        const range = end - start;
+        if (range === 0) { obj.innerText = end; return; }
+
+        const stepTime = Math.abs(Math.floor(1000 / range)); 
+        const timer = setInterval(() => {
+            current += 1;
+            obj.innerText = current;
+            if (current >= end) clearInterval(timer);
+        }, stepTime);
+    }
+
+    // ==========================================
+    // 5. 科幻数字雨/粒子背景
+    // ==========================================
+    function initBgCanvas() {
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const particles = [];
+        for (let i = 0; i < 80; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                size: Math.random() * 1.5
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = 'rgba(0, 242, 254, 0.4)';
+            ctx.strokeStyle = 'rgba(0, 242, 254, 0.1)';
+            
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > width) p.vx *= -1;
+                if (p.y < 0 || p.y > height) p.vy *= -1;
+                
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (dist < 100) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    window.onload = initExam;
+</script>
+</body>
+</html>

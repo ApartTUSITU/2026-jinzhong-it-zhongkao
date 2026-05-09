@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>智慧教育平台 - 安全设置模拟考试</title>
+    <style>
+        :root {
+            --primary: #00f3ff;
+            --secondary: #0088ff;
+            --bg-color: #050a14;
+            --text-color: #cde6ff;
+            --error: #ff2a2a;
+            --success: #00ff66;
+        }
+
+        /* ----- 新增：全局防选中文本 ----- */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            display: flex;
+            -webkit-user-select: none; /* Safari */
+            -moz-user-select: none;    /* Firefox */
+            -ms-user-select: none;     /* IE10+/Edge */
+            user-select: none;         /* Standard */
+        }
+
+        /* 仅允许输入框内部有光标选择，但JS会禁用粘贴 */
+        input {
+            -webkit-user-select: auto;
+            -moz-user-select: auto;
+            -ms-user-select: auto;
+            user-select: auto;
+        }
+
+        /* 科幻背景特效 Canvas */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        /* 侧边栏：考试说明 */
+        .sidebar {
+            width: 300px;
+            background: rgba(0, 15, 30, 0.8);
+            border-right: 1px solid var(--primary);
+            padding: 20px;
+            box-shadow: 5px 0 15px rgba(0, 243, 255, 0.2);
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .sidebar h2 {
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--primary);
+            font-size: 1.2rem;
+            border-bottom: 1px solid var(--primary);
+            padding-bottom: 10px;
+        }
+
+        .sidebar p {
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* 主工作区 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .panel {
+            background: rgba(0, 20, 40, 0.85);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            padding: 40px;
+            width: 500px;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.3), inset 0 0 20px rgba(0, 243, 255, 0.1);
+            backdrop-filter: blur(5px);
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .panel-title {
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 8px var(--primary);
+            letter-spacing: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            background: rgba(0, 243, 255, 0.05);
+            border: 1px solid var(--secondary);
+            color: var(--primary);
+            padding: 10px;
+            box-sizing: border-box;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+        }
+
+        .code-input-group {
+            display: flex;
+            gap: 10px;
+        }
+        .code-input-group input { flex: 1; }
+        
+        button {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            box-shadow: 0 0 5px rgba(0, 243, 255, 0.2);
+        }
+
+        button:hover {
+            background: var(--primary);
+            color: var(--bg-color);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        button:disabled {
+            border-color: #555;
+            color: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        button:disabled:hover { background: transparent; }
+
+        .btn-full {
+            width: 100%;
+            margin-top: 10px;
+            font-size: 1.1rem;
+        }
+
+        .msg {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            text-align: center;
+            min-height: 20px;
+        }
+        .msg.error { color: var(--error); text-shadow: 0 0 5px var(--error); }
+        .msg.success { color: var(--success); text-shadow: 0 0 5px var(--success); }
+
+        /* 状态指示器 */
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+            border: 1px solid #555;
+            color: #888;
+        }
+        .status-badge.done {
+            border-color: var(--success);
+            color: var(--success);
+            box-shadow: 0 0 5px var(--success);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* 雷达扫描线特效 */
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 243, 255, 0.5);
+            box-shadow: 0 0 10px var(--primary);
+            animation: scan 4s linear infinite;
+            pointer-events: none;
+            z-index: 99;
+        }
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;" oncopy="return false;" oncut="return false;">
+
+    <canvas id="bgCanvas"></canvas>
+    <div class="scan-line"></div>
+
+    <div class="sidebar">
+        <h2>[ 任务指令 ]</h2>
+        <p><strong>模拟环境：</strong>智慧教育平台</p>
+        <p><strong>初始账号：</strong>liwei_2024</p>
+        <p><strong>初始密码：</strong>12345678</p>
+        <hr style="border-color: #0088ff; opacity: 0.3;">
+        <p><strong>[任务一]</strong><br>使用初始账号登录并进入“个人中心”。</p>
+        <p><strong>[任务二]</strong><br>修改密码。要求：<br>- 长度≥8位<br>- 包含大写、小写、数字、特殊符号中的至少三类<br>- 两次输入一致</p>
+        <p><strong>[任务三]</strong><br>绑定手机号：13812345678，获取并输入6位随机验证码。</p>
+        <p><strong>[任务四]</strong><br>绑定邮箱：liwei202401@126.com，获取并输入6位随机验证码。</p>
+        <p><strong>[任务五]</strong><br>查看安全等级。各项均完成时，安全等级方显示为“强”。</p>
+        <hr style="border-color: #0088ff; opacity: 0.3;">
+        <p style="color:var(--error); font-size:0.8rem;">* 考场纪律：禁止复制粘贴，请手动录入数据。</p>
+    </div>
+
+    <div class="main-content">
+        <div id="panel-login" class="panel active">
+            <div class="panel-title">SYSTEM LOGIN</div>
+            <div class="form-group">
+                <label>USERNAME</label>
+                <input type="text" id="loginUser" placeholder="输入用户名" value="liwei_2024">
+            </div>
+            <div class="form-group">
+                <label>PASSWORD</label>
+                <input type="password" id="loginPwd" placeholder="输入密码">
+            </div>
+            <button class="btn-full" onclick="doLogin()">登 录 [ENTER]</button>
+            <div id="loginMsg" class="msg"></div>
+        </div>
+
+        <div id="panel-dashboard" class="panel">
+            <div class="panel-title">个 人 中 心</div>
+            <p style="text-align:center; margin-bottom: 20px;">欢迎, liwei_2024</p>
+            
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <button onclick="switchPanel('panel-pwd')">修改密码 <span id="badge-pwd" class="status-badge">未完成</span></button>
+                <button onclick="switchPanel('panel-phone')">绑定手机 <span id="badge-phone" class="status-badge">未完成</span></button>
+                <button onclick="switchPanel('panel-email')">绑定邮箱 <span id="badge-email" class="status-badge">未完成</span></button>
+                <button onclick="checkSecurityLevel()" style="border-color:var(--success); color:var(--success); margin-top:20px;">
+                    查看账号安全等级 (任务五)
+                </button>
+            </div>
+            <div id="dashMsg" class="msg" style="font-size: 1.2rem; margin-top: 20px; font-weight:bold;"></div>
+        </div>
+
+        <div id="panel-pwd" class="panel">
+            <div class="panel-title">修改密码</div>
+            <div class="form-group">
+                <label>原密码</label>
+                <input type="password" id="oldPwd" placeholder="输入当前密码">
+            </div>
+            <div class="form-group">
+                <label>新密码 (≥8位，包含大/小写/数字/符号中的3种)</label>
+                <input type="password" id="newPwd" placeholder="输入新密码">
+            </div>
+            <div class="form-group">
+                <label>确认新密码</label>
+                <input type="password" id="confirmPwd" placeholder="再次输入新密码">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button onclick="switchPanel('panel-dashboard')" style="flex:1; border-color:#555; color:#aaa;">返回</button>
+                <button onclick="doChangePwd()" style="flex:2;">确认修改</button>
+            </div>
+            <div id="pwdMsg" class="msg"></div>
+        </div>
+
+        <div id="panel-phone" class="panel">
+            <div class="panel-title">手机绑定</div>
+            <div class="form-group">
+                <label>手机号码</label>
+                <input type="text" id="bindPhone" placeholder="请输入任务指定的手机号">
+            </div>
+            <div class="form-group">
+                <label>验证码</label>
+                <div class="code-input-group">
+                    <input type="text" id="phoneCode" placeholder="6位验证码">
+                    <button id="btnPhoneCode" onclick="sendCode('phone')">获取验证码</button>
+                </div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button onclick="switchPanel('panel-dashboard')" style="flex:1; border-color:#555; color:#aaa;">返回</button>
+                <button onclick="doBindPhone()" style="flex:2;">完成绑定</button>
+            </div>
+            <div id="phoneMsg" class="msg"></div>
+        </div>
+
+        <div id="panel-email" class="panel">
+            <div class="panel-title">邮箱绑定</div>
+            <div class="form-group">
+                <label>电子邮箱</label>
+                <input type="text" id="bindEmail" placeholder="请输入任务指定的邮箱">
+            </div>
+            <div class="form-group">
+                <label>验证码</label>
+                <div class="code-input-group">
+                    <input type="text" id="emailCode" placeholder="6位验证码">
+                    <button id="btnEmailCode" onclick="sendCode('email')">获取验证码</button>
+                </div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button onclick="switchPanel('panel-dashboard')" style="flex:1; border-color:#555; color:#aaa;">返回</button>
+                <button onclick="doBindEmail()" style="flex:2;">完成绑定</button>
+            </div>
+            <div id="emailMsg" class="msg"></div>
+        </div>
+    </div>
+
+    <div id="codeModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:999; justify-content:center; align-items:center;">
+        <div style="background:#050a14; border:2px solid var(--primary); padding:30px; text-align:center; border-radius:10px; box-shadow:0 0 20px var(--primary);">
+            <h3 style="color:var(--primary); margin-top:0;">[ 新消息提醒 ]</h3>
+            <p id="modalText" style="font-size:1.2rem; margin:20px 0;">您的验证码是: <span id="generatedCode" style="color:var(--success); font-weight:bold; font-size:1.5rem;"></span></p>
+            <button onclick="document.getElementById('codeModal').style.display='none'">关 闭</button>
+        </div>
+    </div>
+
+<script>
+    // --- 新增：禁止所有输入框的粘贴和拖拽注入行为 ---
+    document.querySelectorAll('input').forEach(input => {
+        input.addEventListener('paste', e => e.preventDefault());
+        input.addEventListener('drop', e => e.preventDefault());
+    });
+
+    // ----------------------------------------------------
+    // 1. 科幻背景动画逻辑 (Canvas Vector Graphics)
+    // ----------------------------------------------------
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 绘制网格
+    let offset = 0;
+    function drawGrid() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.15)';
+        ctx.lineWidth = 1;
+
+        const gridSize = 40;
+        offset = (offset + 0.5) % gridSize;
+
+        ctx.beginPath();
+        for (let x = offset; x < width; x += gridSize) {
+            ctx.moveTo(x, 0); ctx.lineTo(x, height);
+        }
+        for (let y = offset; y < height; y += gridSize) {
+            ctx.moveTo(0, y); ctx.lineTo(width, y);
+        }
+        ctx.stroke();
+        requestAnimationFrame(drawGrid);
+    }
+    drawGrid();
+
+    // ----------------------------------------------------
+    // 2. 考试系统业务逻辑
+    // ----------------------------------------------------
+    
+    // 状态记录
+    const state = {
+        isPwdChanged: false,
+        isPhoneBound: false,
+        isEmailBound: false,
+        activePhoneCode: '',
+        activeEmailCode: ''
+    };
+
+    // 工具函数：切换面板
+    function switchPanel(panelId) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(panelId).classList.add('active');
+        clearMsgs();
+    }
+
+    function clearMsgs() {
+        document.querySelectorAll('.msg').forEach(m => {
+            m.innerText = ''; m.className = 'msg';
+        });
+    }
+
+    function showMsg(elementId, text, isSuccess) {
+        const el = document.getElementById(elementId);
+        el.innerText = text;
+        el.className = 'msg ' + (isSuccess ? 'success' : 'error');
+    }
+
+    // 更新个人中心的状态徽章
+    function updateBadge(type) {
+        const badge = document.getElementById(`badge-${type}`);
+        badge.innerText = '已完成';
+        badge.classList.add('done');
+    }
+
+    // 任务一：登录
+    function doLogin() {
+        const user = document.getElementById('loginUser').value.trim();
+        const pwd = document.getElementById('loginPwd').value;
+        if (user === 'liwei_2024' && pwd === '12345678') {
+            switchPanel('panel-dashboard');
+        } else {
+            showMsg('loginMsg', '错误：初始用户名必须为 liwei_2024，密码 12345678', false);
+        }
+    }
+
+    // 任务二：修改密码
+    function doChangePwd() {
+        const oldP = document.getElementById('oldPwd').value;
+        const newP = document.getElementById('newPwd').value;
+        const confP = document.getElementById('confirmPwd').value;
+
+        if (oldP !== '12345678') {
+            showMsg('pwdMsg', '原密码错误！', false); return;
+        }
+        if (newP.length < 8) {
+            showMsg('pwdMsg', '新密码长度必须不少于8位！', false); return;
+        }
+        if (newP !== confP) {
+            showMsg('pwdMsg', '两次输入的新密码不一致！', false); return;
+        }
+
+        // 复杂度校验：大写、小写、数字、特殊符号至少三类
+        let typesCount = 0;
+        if (/[A-Z]/.test(newP)) typesCount++;
+        if (/[a-z]/.test(newP)) typesCount++;
+        if (/[0-9]/.test(newP)) typesCount++;
+        if (/[^A-Za-z0-9]/.test(newP)) typesCount++;
+
+        if (typesCount < 3) {
+            showMsg('pwdMsg', '复杂度不足：需包含大/小写字母、数字、特殊符号中的至少三类！', false);
+            return;
+        }
+
+        // 连续字符及明显信息简单拦截
+        if (newP.includes('123') || newP.includes('abc') || newP.includes('liwei') || newP.includes('2024')) {
+            showMsg('pwdMsg', '禁止使用连续字符或与个人明显相关的信息！', false);
+            return;
+        }
+
+        state.isPwdChanged = true;
+        updateBadge('pwd');
+        showMsg('pwdMsg', '密码修改成功！2秒后返回个人中心...', true);
+        setTimeout(() => switchPanel('panel-dashboard'), 2000);
+    }
+
+    // 生成随机6位验证码
+    function generateCode() {
+        return Math.floor(100000 + Math.random() * 900000).toString();
+    }
+
+    // 模拟发送验证码
+    function sendCode(type) {
+        let targetVal = '';
+        if (type === 'phone') {
+            targetVal = document.getElementById('bindPhone').value.trim();
+            if (targetVal !== '13812345678') {
+                showMsg('phoneMsg', '请使用题目指定的虚拟手机号: 13812345678', false); return;
+            }
+            state.activePhoneCode = generateCode();
+            showModal('手机短信验证码', state.activePhoneCode);
+            showMsg('phoneMsg', '验证码已发送，请查收', true);
+            disableBtn('btnPhoneCode');
+        } else if (type === 'email') {
+            targetVal = document.getElementById('bindEmail').value.trim();
+            if (targetVal !== 'liwei202401@126.com') {
+                showMsg('emailMsg', '请使用题目指定的虚拟邮箱: liwei202401@126.com', false); return;
+            }
+            state.activeEmailCode = generateCode();
+            showModal('邮箱验证码', state.activeEmailCode);
+            showMsg('emailMsg', '验证码已发送至邮箱，请查收', true);
+            disableBtn('btnEmailCode');
+        }
+    }
+
+    function showModal(title, code) {
+        document.getElementById('modalText').innerHTML = `收到来自系统的 [${title}]<br>您的验证码是: <span style="color:var(--success); font-weight:bold; font-size:1.5rem; letter-spacing:5px;">${code}</span>`;
+        document.getElementById('codeModal').style.display = 'flex';
+    }
+
+    function disableBtn(btnId) {
+        const btn = document.getElementById(btnId);
+        btn.disabled = true;
+        let count = 30;
+        const timer = setInterval(() => {
+            count--;
+            btn.innerText = `重新获取(${count}s)`;
+            if (count <= 0) {
+                clearInterval(timer);
+                btn.disabled = false;
+                btn.innerText = '获取验证码';
+            }
+        }, 1000);
+    }
+
+    // 任务三：绑定手机
+    function doBindPhone() {
+        const phone = document.getElementById('bindPhone').value.trim();
+        const code = document.getElementById('phoneCode').value.trim();
+
+        if (phone !== '13812345678') {
+            showMsg('phoneMsg', '手机号与要求不符！', false); return;
+        }
+        if (!code || code !== state.activePhoneCode) {
+            showMsg('phoneMsg', '验证码错误或未获取！', false); return;
+        }
+
+        state.isPhoneBound = true;
+        updateBadge('phone');
+        showMsg('phoneMsg', '手机绑定成功！2秒后返回...', true);
+        setTimeout(() => switchPanel('panel-dashboard'), 2000);
+    }
+
+    // 任务四：绑定邮箱
+    function doBindEmail() {
+        const email = document.getElementById('bindEmail').value.trim();
+        const code = document.getElementById('emailCode').value.trim();
+
+        if (email !== 'liwei202401@126.com') {
+            showMsg('emailMsg', '邮箱账号与要求不符！', false); return;
+        }
+        if (!code || code !== state.activeEmailCode) {
+            showMsg('emailMsg', '验证码错误或未获取！', false); return;
+        }
+
+        state.isEmailBound = true;
+        updateBadge('email');
+        showMsg('emailMsg', '邮箱绑定成功！2秒后返回...', true);
+        setTimeout(() => switchPanel('panel-dashboard'), 2000);
+    }
+
+    // 任务五：检查安全状态
+    function checkSecurityLevel() {
+        if (state.isPwdChanged && state.isPhoneBound && state.isEmailBound) {
+            showMsg('dashMsg', '当前账号安全状态：【 强 】\n恭喜你！考试全部任务圆满完成！', true);
+        } else {
+            showMsg('dashMsg', '警告：还有未完成的安全设置项，目前安全等级为【 弱 / 中 】', false);
+        }
+    }
+</script>
+</body>
+</html>

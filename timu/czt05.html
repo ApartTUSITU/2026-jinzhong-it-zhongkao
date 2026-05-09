@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>晋商故里 - 信息技术模拟考试</title>
+    <style>
+        :root {
+            --red: #8a1538;
+            --gold: #d4af37;
+            --paper: #f8f4e6;
+            --dark: #2c2c2c;
+            --border: #b89c72;
+        }
+        body {
+            background-color: var(--paper);
+            color: var(--dark);
+            font-family: "Microsoft YaHei", "SimSun", sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-image: radial-gradient(#d4af37 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: 0 0;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid var(--border);
+            box-shadow: 0 10px 30px rgba(138, 21, 56, 0.1);
+            padding: 40px;
+            position: relative;
+        }
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 10px; left: 10px; right: 10px; bottom: 10px;
+            border: 1px solid var(--border);
+            pointer-events: none;
+        }
+        header {
+            text-align: center;
+            border-bottom: 3px double var(--red);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        header h1 {
+            color: var(--red);
+            font-size: 2.5em;
+            letter-spacing: 4px;
+            margin: 0;
+        }
+        header p {
+            color: #666;
+            font-style: italic;
+        }
+        .task-card {
+            background: #fff;
+            border-left: 5px solid var(--red);
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .task-title {
+            font-weight: bold;
+            color: var(--red);
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .task-title::before {
+            content: "卷";
+            background: var(--red);
+            color: #fff;
+            width: 24px;
+            height: 24px;
+            display: inline-block;
+            text-align: center;
+            line-height: 24px;
+            border-radius: 50%;
+            margin-right: 10px;
+            font-size: 0.8em;
+        }
+        /* 任务一：选择题 */
+        .radio-group label {
+            display: block;
+            padding: 10px;
+            margin: 5px 0;
+            background: var(--paper);
+            border: 1px solid #ddd;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .radio-group label:hover {
+            background: #fae8eb;
+            border-color: var(--red);
+        }
+        /* 任务二：代码题 */
+        .code-editor {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            font-family: Consolas, monospace;
+            border-radius: 5px;
+        }
+        .code-editor input {
+            width: 80%;
+            background: #1e2227;
+            color: #98c379;
+            border: 1px dashed var(--gold);
+            padding: 5px;
+            font-family: Consolas, monospace;
+            font-size: 1em;
+            outline: none;
+        }
+        /* 任务三/四：拖拽题 */
+        .drag-area {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            padding: 15px;
+            background: #f9f9f9;
+            border: 1px solid #eee;
+        }
+        .draggable {
+            background: var(--paper);
+            border: 2px solid var(--gold);
+            padding: 10px 15px;
+            cursor: grab;
+            user-select: none;
+            font-weight: bold;
+            color: var(--dark);
+            box-shadow: 2px 2px 0 var(--gold);
+            transition: transform 0.1s;
+        }
+        .draggable:active { cursor: grabbing; transform: scale(0.98); }
+        .drop-zone-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .drop-zone {
+            flex: 1;
+            min-width: 150px;
+            background: #fdfdfd;
+            border: 2px dashed #ccc;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 10px;
+            transition: 0.3s;
+        }
+        .drop-zone.over {
+            background: #fae8eb;
+            border-color: var(--red);
+        }
+        .drop-title {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+            pointer-events: none;
+        }
+        /* 提交流程 */
+        .submit-btn {
+            background: var(--red);
+            color: #fff;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: block;
+            margin: 40px auto;
+            border-radius: 4px;
+            box-shadow: 0 4px 15px rgba(138, 21, 56, 0.4);
+            transition: 0.3s;
+            letter-spacing: 2px;
+        }
+        .submit-btn:hover {
+            background: #a31c44;
+            transform: translateY(-2px);
+        }
+        #result-board {
+            display: none;
+            text-align: center;
+            background: #fff;
+            border: 3px solid var(--gold);
+            padding: 30px;
+            margin-top: 30px;
+        }
+        .score-text {
+            font-size: 3em;
+            color: var(--red);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>晋商故里</h1>
+        <p>网页制作与发布全真模拟测试</p>
+    </header>
+
+    <div class="task-card">
+        <div class="task-title">任务一【基础知识】选择题 (1分)</div>
+        <p>在制作“晋商故里”网页时，需要运用多种HTML标签组织页面内容。下列关于HTML单标签与双标签的说法，正确的是（ ）</p>
+        <div class="radio-group">
+            <label><input type="radio" name="q1" value="A"> A. &lt;img&gt;标签用于插入名胜图片，属于双标签，必须包含开始标签和结束标签</label>
+            <label><input type="radio" name="q1" value="B"> B. &lt;p&gt;标签在网页中可用于展示一段文本内容，属于双标签，必须以&lt;/p&gt;结束</label>
+            <label><input type="radio" name="q1" value="C"> C. &lt;a&gt;标签用于实现图片跳转详情页功能，属于单标签，无需书写结束标签</label>
+            <label><input type="radio" name="q1" value="D"> D. &lt;br&gt;标签用于实现名胜介绍文字的换行，属于双标签，需搭配&lt;/br&gt;使用</label>
+        </div>
+    </div>
+
+    <div class="task-card">
+        <div class="task-title">任务二【标签使用】操作题 (2分)</div>
+        <p>在index网页中“晋商故里· 晋中三城记@2026”下方添加文字“推荐时间：2026年1月”。</p>
+        <div class="code-editor">
+            <div>&lt;body&gt;</div>
+            <div style="padding-left: 20px;">...</div>
+            <div style="padding-left: 20px;">&lt;p&gt;晋商故里· 晋中三城记@2026&lt;/p&gt;</div>
+            <div style="padding-left: 20px;">
+                <input type="text" id="t2_input" placeholder="在此处键入HTML代码...">
+            </div>
+            <div style="padding-left: 20px;">...</div>
+            <div>&lt;/body&gt;</div>
+        </div>
+    </div>
+
+    <div class="task-card">
+        <div class="task-title">任务三【网页发布】拖动填空 (3分)</div>
+        <p>上传网页后配置学校的DNS服务器并正确指向学校的Web服务器IP地址（192.168.10.100）。将下方备选数据拖入对应的配置框中。</p>
+        
+        <div class="drag-area" id="t3-options">
+            <div class="draggable" draggable="true" id="opt1">192.168.10.100</div>
+            <div class="draggable" draggable="true" id="opt2">mail</div>
+            <div class="draggable" draggable="true" id="opt3">CNAME（别名）</div>
+            <div class="draggable" draggable="true" id="opt4">www</div>
+            <div class="draggable" draggable="true" id="opt5">A（主机）</div>
+            <div class="draggable" draggable="true" id="opt6">MX（邮件）</div>
+            <div class="draggable" draggable="true" id="opt7">255.255.255.0</div>
+        </div>
+
+        <div class="drop-zone-container">
+            <div class="drop-zone" id="dz-hostname" data-expected="opt4">
+                <div class="drop-title">[ 主机名 ]</div>
+            </div>
+            <div class="drop-zone" id="dz-recordtype" data-expected="opt5">
+                <div class="drop-title">[ 记录类型 ]</div>
+            </div>
+            <div class="drop-zone" id="dz-value" data-expected="opt1">
+                <div class="drop-title">[ 对应值 ]</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="task-card">
+        <div class="task-title">任务四【流程解析】拖动排序 (4分)</div>
+        <p>解析流程重构：请将下列DNS解析的步骤按正确的时间顺序拖入1-4的虚线框中。</p>
+        
+        <div class="drag-area" id="t4-options">
+            <div class="draggable" draggable="true" id="step1" style="border-color:#9b59b6; background:#f4e8ff;">浏览器查询本地缓存</div>
+            <div class="draggable" draggable="true" id="step2" style="border-color:#9b59b6; background:#f4e8ff;">查询根域名服务器</div>
+            <div class="draggable" draggable="true" id="step3" style="border-color:#9b59b6; background:#f4e8ff;">查询顶级域名服务器</div>
+            <div class="draggable" draggable="true" id="step4" style="border-color:#9b59b6; background:#f4e8ff;">获得ip地址并访问</div>
+        </div>
+
+        <div class="drop-zone-container">
+            <div class="drop-zone" id="dz-s1" data-expected="step1"><div class="drop-title">步骤 1</div></div>
+            <div class="drop-zone" id="dz-s2" data-expected="step2"><div class="drop-title">步骤 2</div></div>
+            <div class="drop-zone" id="dz-s3" data-expected="step3"><div class="drop-title">步骤 3</div></div>
+            <div class="drop-zone" id="dz-s4" data-expected="step4"><div class="drop-title">步骤 4</div></div>
+        </div>
+    </div>
+
+    <button class="submit-btn" onclick="submitExam()">提交阅卷</button>
+
+    <div id="result-board">
+        <h2 style="color:var(--dark)">阅卷结果</h2>
+        <div class="score-text"><span id="total-score">0</span> / 10 分</div>
+        <ul style="text-align:left; color:#555; display:inline-block; font-size:1.1em;" id="feedback-list">
+        </ul>
+    </div>
+</div>
+
+<script>
+    // --- 页面加载时随机打乱选项顺序 ---
+    function shuffleOptions(containerId) {
+        const container = document.getElementById(containerId);
+        // 将子元素转为数组
+        const elementsArray = Array.from(container.children);
+        // 随机排序
+        elementsArray.sort(() => Math.random() - 0.5);
+        // 重新挂载到 DOM 中
+        elementsArray.forEach(el => container.appendChild(el));
+    }
+
+    // 当网页加载完毕后立即执行打乱操作
+    window.addEventListener('DOMContentLoaded', () => {
+        shuffleOptions('t3-options');
+        shuffleOptions('t4-options');
+    });
+
+    // --- 拖拽全局交互逻辑 ---
+    let draggedItem = null;
+
+    document.querySelectorAll('.draggable').forEach(item => {
+        item.addEventListener('dragstart', function(e) {
+            draggedItem = this;
+            setTimeout(() => this.style.opacity = '0.5', 0);
+        });
+        item.addEventListener('dragend', function() {
+            setTimeout(() => this.style.opacity = '1', 0);
+            draggedItem = null;
+        });
+    });
+
+    document.querySelectorAll('.drop-zone').forEach(zone => {
+        zone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.classList.add('over');
+        });
+        zone.addEventListener('dragleave', function() {
+            this.classList.remove('over');
+        });
+        zone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('over');
+            if (draggedItem) {
+                // 如果区域内已有内容（除title外），将其移回原处的选项区
+                const existingItem = this.querySelector('.draggable');
+                if (existingItem) {
+                    const originalAreaId = existingItem.id.startsWith('opt') ? 't3-options' : 't4-options';
+                    document.getElementById(originalAreaId).appendChild(existingItem);
+                }
+                this.appendChild(draggedItem);
+            }
+        });
+    });
+
+    // 防止从答题区拖回选项区失效
+    document.querySelectorAll('.drag-area').forEach(area => {
+        area.addEventListener('dragover', e => e.preventDefault());
+        area.addEventListener('drop', function(e) {
+            e.preventDefault();
+            if(draggedItem) {
+                this.appendChild(draggedItem);
+            }
+        });
+    });
+
+    // --- 阅卷逻辑 ---
+    function submitExam() {
+        let score = 0;
+        let feedback = "";
+
+        // 任务一 (1分)
+        const q1 = document.querySelector('input[name="q1"]:checked');
+        if (q1 && q1.value === 'B') {
+            score += 1;
+            feedback += "<li>✅ 任务一：回答正确 (+1分)</li>";
+        } else {
+            feedback += "<li>❌ 任务一：回答错误。正确答案是 B。</li>";
+        }
+
+        // 任务二 (2分)
+        let t2Val = document.getElementById('t2_input').value.replace(/\s+/g, ''); // 移除空格容错
+        t2Val = t2Val.replace(':', '：'); // 兼容中英文冒号
+        if (t2Val.toLowerCase() === '<p>推荐时间：2026年1月</p>') {
+            score += 2;
+            feedback += "<li>✅ 任务二：代码插入正确 (+2分)</li>";
+        } else {
+            feedback += "<li>❌ 任务二：代码有误。请检查段落标签 &lt;p&gt; 是否完整，以及文字是否完全一致。</li>";
+        }
+
+        // 任务三 (3分)
+        let t3Score = 0;
+        if(document.getElementById('dz-hostname').querySelector('#opt4')) t3Score++;
+        if(document.getElementById('dz-recordtype').querySelector('#opt5')) t3Score++;
+        if(document.getElementById('dz-value').querySelector('#opt1')) t3Score++;
+        
+        if (t3Score === 3) {
+            score += 3;
+            feedback += "<li>✅ 任务三：DNS配置完全正确 (+3分)</li>";
+        } else {
+            feedback += `<li>❌ 任务三：DNS配置错误（${t3Score}/3 个正确项）。[主机名]应为www，[记录类型]应为A(主机)，[对应值]为IP。</li>`;
+        }
+
+        // 任务四 (4分)
+        let t4Correct = true;
+        // 绑定正确的 ID：step1 到 1，step2 到 2，以此类推
+        if(!document.getElementById('dz-s1').querySelector('#step1')) t4Correct = false;
+        if(!document.getElementById('dz-s2').querySelector('#step2')) t4Correct = false;
+        if(!document.getElementById('dz-s3').querySelector('#step3')) t4Correct = false;
+        if(!document.getElementById('dz-s4').querySelector('#step4')) t4Correct = false;
+
+        if (t4Correct) {
+            score += 4;
+            feedback += "<li>✅ 任务四：DNS解析流程排序完全正确 (+4分)</li>";
+        } else {
+            feedback += "<li>❌ 任务四：排序错误。正确顺序：查询本地缓存 -> 查询根域名 -> 查询顶级域名 -> 获得IP地址。</li>";
+        }
+
+        // 显示结果
+        document.getElementById('total-score').innerText = score;
+        document.getElementById('feedback-list').innerHTML = feedback;
+        const board = document.getElementById('result-board');
+        board.style.display = 'block';
+        board.scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模拟测验终端 - 体育达标数据分析</title>
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ea;
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(16, 26, 43, 0.8);
+            --text-main: #e0f2fe;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: linear-gradient(rgba(0, 243, 255, 0.05) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0, 243, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--panel-bg);
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2), inset 0 0 20px rgba(0, 243, 255, 0.1);
+            border-radius: 8px;
+            padding: 30px;
+            position: relative;
+        }
+
+        .container::before {
+            content: "SYSTEM_READY // TASK_06";
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            color: var(--neon-blue);
+            font-size: 12px;
+            opacity: 0.7;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+            border-bottom: 2px solid var(--neon-pink);
+            padding-bottom: 10px;
+            margin-top: 10px;
+        }
+
+        .task-section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 1px dashed rgba(0, 243, 255, 0.4);
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+        }
+
+        .task-title {
+            color: var(--neon-pink);
+            text-shadow: 0 0 5px var(--neon-pink);
+            font-size: 1.2em;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"], select {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            font-size: 16px;
+            padding: 5px;
+            margin: 0 5px;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s;
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+
+        input[type="text"]:focus, select:focus {
+            border-bottom: 2px solid var(--neon-pink);
+            box-shadow: 0 5px 5px -5px var(--neon-pink);
+        }
+
+        select option {
+            background: var(--bg-color);
+            color: var(--neon-blue);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(0, 243, 255, 0.1);
+            color: var(--neon-blue);
+        }
+
+        .task-image-container {
+            text-align: center;
+            margin: 20px 0;
+            border: 1px solid var(--neon-blue);
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+        }
+
+        .task-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+
+        .answer-area {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            gap: 15px;
+        }
+
+        .answer-box {
+            border: 1px solid var(--neon-pink);
+            padding: 10px 20px;
+            border-radius: 4px;
+            background: rgba(255, 0, 234, 0.1);
+            color: var(--text-main);
+        }
+
+        .code-block {
+            background: #000;
+            padding: 15px;
+            border-left: 4px solid var(--neon-pink);
+            font-family: 'Courier New', Courier, monospace;
+            color: #a6e22e;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            margin-top: 15px;
+            border-radius: 4px;
+        }
+
+        .btn-submit {
+            background: transparent;
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 40px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: block;
+            margin: 30px auto 0;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        .btn-submit:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 25px var(--neon-blue);
+        }
+
+        #result-display {
+            text-align: center;
+            font-size: 1.5em;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>第六题 学生体育达标数据分析</h1>
+    
+    <div class="task-section">
+        <div class="task-title">任务一【技术分析】填空题</div>
+        <p>搭建的物联网数据采集系统应用了 
+            <input type="text" id="t1_1" placeholder="①" style="width: 80px;"> 、 
+            <input type="text" id="t1_2" placeholder="②" style="width: 80px;"> 
+        通信技术。</p>
+    </div>
+
+    <div class="task-section">
+        <div class="task-title">任务二【系统结构与功能分析】选择题</div>
+        <p>补充完善以下简易物联网数据采集系统结构与功能表。</p>
+        <table>
+            <tr><th>结构</th><th>设备</th><th>功能</th></tr>
+            <tr>
+                <td>应用层</td>
+                <td>校园电脑（安装串口助手、CSV软件）</td>
+                <td>② 
+                    <select id="t2_2">
+                        <option value="">请选择</option>
+                        <option value="A">A. 蓝牙模块、校园WiFi路由器</option>
+                        <option value="B">B. 接收数据 → 解析格式 → 存储CSV</option>
+                        <option value="C">C. 感知层设备数据汇总 → 协议转换传输</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td>网络层</td>
+                <td>① 
+                    <select id="t2_1">
+                        <option value="">请选择</option>
+                        <option value="A">A. 蓝牙模块、校园WiFi路由器</option>
+                        <option value="B">B. 接收数据 → 解析格式 → 存储CSV</option>
+                        <option value="C">C. 感知层设备数据汇总 → 协议转换传输</option>
+                    </select>
+                </td>
+                <td>③ 
+                    <select id="t2_3">
+                        <option value="">请选择</option>
+                        <option value="A">A. 蓝牙模块、校园WiFi路由器</option>
+                        <option value="B">B. 接收数据 → 解析格式 → 存储CSV</option>
+                        <option value="C">C. 感知层设备数据汇总 → 协议转换传输</option>
+                    </select>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="task-section">
+        <div class="task-title">任务三【完善流程图】选择填空</div>
+        <p>请观察下方体育达标判定流程图，选择正确选项填入对应位置：</p>
+        
+        <div class="task-image-container">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAxkAAAOYCAYAAAC5Dz6CAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAIdUAACHVAQSctJ0AAP+lSURBVHhe7N0HVJTZui3sc/97T9jnnL179+4c7Va7zRFUBAWUpIhgJggoUYyYMAfMOaMYUFEwYU6YA2YxITkjSM65oKqo+Y/vwzYU2CawpWo+Y6wh1lqg0jTUrLXed/0b1ERlpRTZ2fmIjE7Cw0fRuP8gikONx8NHMYiJTUZefiFkMrnylwsRERERvSeFQqH4N+UHVU1xcRkuXLqLGXM2oe/ASeii64g2mjZo1dGKQ41H205Doa3vhAFWUzBvkQ+Crj9CcUmp8pcPEREREb0jlQ4ZVVVV4o6Fy6hF6KQ9HDbDZmGd1wFcuBSMB4+iEBoez6HG496DKJw+exNLVuzCAMsp6NRtOEa6LxO/ZoSvHSIiIiJ6PyobMoTjLwePXEI3gxGwGT4Hl4Puo7ikDFKpTHkpqTnhGF1+fhHOnL8F62GzoGvkhr0B58THiYiIiOjdqWTIUCiAE6euQUvXETPmeiM9I0d5CVGt0tKz4blwGzrrOmDP/rOQy1mrQURERPSuVDJkPA6Lg77JSEyYsgY5eYXK00R/qqioVAwanbo54Or1h8rTRERERPQGKhcySsvKMWXmBhiajkZsfIryNNFbycrOg6XdTAyynobcXAZVIiIionehciHjcVgsuuo7Yf2mA2xLSh8k8NwttNawxonA61AoTxIRERHRa6lUyJBXVWHH7pPQ0BmG+w+jlKeJ3kl+fjGMzcaJHafKJRXK00RERET0GioVMiSSCkyetg4m5u5IS2exN32YikopJk9bD12jESgsLFGeJiIiIqLXUKmQUVomgeOIBRhoNQ0FfFJIH0hod7xs5W7x4sa8/CLlaSIiIiJ6DdUKGaXlGO4yH5Z2M1BSWq48TfROhJqeVWv90bKDJXLZpYyIiIjorTFkEL0GQwYRERHR+2HIIMilFcjLzUZhSflruyhVlBUjKzsH5ZXqc2M6QwYRERHR+2HIaGAqJUXIzMxARkb1yMzMRHZ2NrIyM58/9vLIyspGdlbWK4/lFBaj6qU08TTsKmwHGGPhjguoqCVDKGSlOLBmCvT7WONMSLLytMpiyCAiIiJ6PwwZDUmVFCHnd8Fy8ACY9TVHv34WMO/bF6ampujb1xwW/fqh30vDwsICZn36wLRPH/FtCwtz9O03AGOX7nhlRyL8qj902rTBigO3UdvNIhmxtzBYTwOGNhMRn12CKpkU5eUS5WUqhyGDiIiI6P0wZDQkCjmSH1/DhnVrsXLVaqxZvRKTXC3xe+NfMNBpElauXoM1a1Zj9erVWLNmDZYvnQuTrh3QUlMXM+cvE+dWrV6L3SeuolIqR5VcDlllGS74LkCHjj1w6FYUpDI55HI5qhTVWx1yST62zxsBja4mOHQzSjxOlRF7DwvneuJGxNPXHq9SBQwZRERERO+HIaOBUVRVQSaVQioOCW4fXY/ObVth+YE7KK/843EpZDIZSgoS4WFlgm4WTohMLRZbsopzQrgoL8PNc8exY6s3x1/...` (此处由于平台显示限制，实际上是完整的Base64，请确保替换完整的Base64) -->
+            <img src="data:image/png;base64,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" alt="体育达标判定流程图" class="task-image">
+        </div>
+
+        <div class="answer-area">
+            <div class="answer-box">
+                ① 处应填入：
+                <select id="t3_1">
+                    <option value="">请选择</option>
+                    <option value="A">A. 达标，记为1</option>
+                    <option value="B">B. 不达标，记为0</option>
+                    <option value="C">C. 用时≥260</option>
+                    <option value="D">D. 用时≤260</option>
+                    <option value="E">E. 是</option>
+                    <option value="F">F. 否</option>
+                </select>
+            </div>
+            <div class="answer-box">
+                ② 处应填入：
+                <select id="t3_2">
+                    <option value="">请选择</option>
+                    <option value="A">A. 达标，记为1</option>
+                    <option value="B">B. 不达标，记为0</option>
+                    <option value="C">C. 用时≥260</option>
+                    <option value="D">D. 用时≤260</option>
+                    <option value="E">E. 是</option>
+                    <option value="F">F. 否</option>
+                </select>
+            </div>
+            <div class="answer-box">
+                ③ 处应填入：
+                <select id="t3_3">
+                    <option value="">请选择</option>
+                    <option value="A">A. 达标，记为1</option>
+                    <option value="B">B. 不达标，记为0</option>
+                    <option value="C">C. 用时≥260</option>
+                    <option value="D">D. 用时≤260</option>
+                    <option value="E">E. 是</option>
+                    <option value="F">F. 否</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="task-section">
+        <div class="task-title">任务四【补全代码】填空题</div>
+        <p>结合流程图，补全数据处理代码。在横线 ① 和 ② 处填入正确数值：</p>
+        <div class="code-block">
+# 根据性别判断跑步用时是否合格，生成合格结果
+if gender == "男":
+    # 男生合格标准：≤4分30秒（即270秒）
+    if time_used <= 270:
+        qualified_result = <input type="text" id="t4_1" placeholder="①" style="width:60px;">  # 合格记为1
+    else:
+        qualified_result = 0  # 不合格记为0
+elif gender == "女":
+    # 女生合格标准：≤4分20秒（即260秒）
+    if time_used <= <input type="text" id="t4_2" placeholder="②" style="width:60px;">: # 秒数
+        qualified_result = 1  # 合格记为1
+    else:
+        qualified_result = 0  # 不合格记为0
+else:
+    print("性别输入错误，请输入“男”或“女”，重新录入该生信息！")
+    continue  # 跳过本次循环剩余部分，重新录入该生信息
+        </div>
+    </div>
+
+    <button class="btn-submit" onclick="checkAnswers()">[ 执行系统诊断 // 提交评测 ]</button>
+    <div id="result-display"></div>
+</div>
+
+<script>
+    function checkAnswers() {
+        let score = 0;
+        let total = 10; 
+
+        // 任务一：蓝牙, RFID/射频识别 (可互换)
+        let t1_1 = document.getElementById('t1_1').value.trim().toUpperCase();
+        let t1_2 = document.getElementById('t1_2').value.trim().toUpperCase();
+        let t1_set = new Set([t1_1, t1_2]);
+        if (t1_set.has('蓝牙') && (t1_set.has('RFID') || t1_set.has('射频识别'))) {
+            score += 2; // 2个空共2分
+            document.getElementById('t1_1').style.color = '#0f0';
+            document.getElementById('t1_2').style.color = '#0f0';
+        } else {
+            document.getElementById('t1_1').style.color = '#f00';
+            document.getElementById('t1_2').style.color = '#f00';
+        }
+
+        // 任务二：①A, ②B, ③C
+        const checkSelect = (id, correct) => {
+            let el = document.getElementById(id);
+            if (el.value === correct) { score += 1; el.style.color = '#0f0'; el.style.borderColor = '#0f0';}
+            else { el.style.color = '#f00'; el.style.borderColor = '#f00';}
+        }
+        checkSelect('t2_1', 'A'); // 1分
+        checkSelect('t2_2', 'B'); // 1分
+        checkSelect('t2_3', 'C'); // 1分
+
+        // 任务三：下拉框选择填空 ①B, ②D, ③F
+        checkSelect('t3_1', 'B'); // 1分
+        checkSelect('t3_2', 'D'); // 1分
+        checkSelect('t3_3', 'F'); // 1分
+
+        // 任务四：代码填空 1 和 260
+        const checkInput = (id, correct) => {
+            let el = document.getElementById(id);
+            if (el.value.trim() === correct) { score += 1; el.style.color = '#0f0'; }
+            else { el.style.color = '#f00'; }
+        }
+        
+        checkInput('t4_1', '1');   // 1分
+        checkInput('t4_2', '260'); // 1分
+
+        // 结果展示
+        let resDiv = document.getElementById('result-display');
+        resDiv.style.display = 'block';
+        if (score === total) {
+            resDiv.innerHTML = `<span style="color:#0f0; text-shadow:0 0 10px #0f0;">MISSION ACCOMPLISHED [ 得分：${score}/${total} 满分通过！]</span>`;
+        } else {
+            resDiv.innerHTML = `<span style="color:var(--neon-pink); text-shadow:0 0 10px var(--neon-pink);">DIAGNOSTIC COMPLETE [ 得分：${score}/${total}，红色/红框为错误项 ]</span>`;
+        }
+    }
+</script>
+
+</body>
+</html>

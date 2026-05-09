@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>晋中初中信息科技学业水平测试题</title>
+    <style>
+        :root {
+            --bg-color: #050914;
+            --panel-bg: rgba(10, 20, 40, 0.85);
+            --primary: #00f3ff;
+            --primary-glow: 0 0 15px rgba(0, 243, 255, 0.6);
+            --correct: #00ff66;
+            --wrong: #ff0055;
+            --text-main: #e0f7fa;
+            --text-muted: #8ab4f8;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 243, 255, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 0, 85, 0.05), transparent 25%);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 12px;
+            box-shadow: var(--primary-glow);
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            position: relative;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--primary);
+            letter-spacing: 2px;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 0 10px rgba(0, 243, 255, 0.1);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: inline-block;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 20px var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .btn-home {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 8px 15px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        #home-view { text-align: center; }
+
+        .progress-bar {
+            text-align: right;
+            color: var(--text-muted);
+            font-weight: bold;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        #question-text {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.05rem;
+        }
+
+        .option strong {
+            color: var(--primary);
+            margin-right: 8px;
+        }
+
+        .option:hover:not(.disabled) {
+            border-color: var(--primary);
+            background: rgba(0, 243, 255, 0.1);
+            transform: translateX(10px);
+        }
+
+        .option.correct {
+            border-color: var(--correct);
+            background: rgba(0, 255, 102, 0.15);
+            box-shadow: 0 0 15px rgba(0, 255, 102, 0.4);
+        }
+
+        .option.correct strong { color: var(--correct); }
+
+        .option.wrong {
+            border-color: var(--wrong);
+            background: rgba(255, 0, 85, 0.15);
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.4);
+        }
+        
+        .option.wrong strong { color: var(--wrong); }
+
+        .option.disabled {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        #feedback-container {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            border-left: 4px solid var(--primary);
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        #feedback-title { margin-top: 0; }
+        .text-correct { color: var(--correct); text-shadow: 0 0 5px var(--correct); }
+        .text-wrong { color: var(--wrong); text-shadow: 0 0 5px var(--wrong); }
+
+        .stats-box {
+            display: flex;
+            justify-content: space-around;
+            margin: 40px 0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--primary);
+            border-radius: 10px;
+            min-width: 120px;
+        }
+
+        .stat-item h2 { font-size: 2.5rem; margin: 10px 0; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="home-view">
+        <h1>晋中市初中信息科技测试——选择题</h1>
+        <p style="color: var(--text-muted); margin-bottom: 40px;">防作弊引擎已加载 | 请选择考核模式</p>
+        <button class="btn" onclick="startMode('seq')">▶ 顺序练习 (50题)</button>
+        <button class="btn" onclick="startMode('rand')">⚄ 随机抽题 (选项打乱/20题)</button>
+    </div>
+
+    <div id="quiz-view" class="hidden">
+        <button class="btn btn-home" onclick="goHome()">🏠 强制终止 / 返回首页</button>
+        <div class="progress-bar" id="progress-text">进度: 1 / 50</div>
+        
+        <div id="question-text"></div>
+        <div id="options-container"></div>
+        
+        <div id="feedback-container" class="hidden">
+            <h3 id="feedback-title"></h3>
+            <p id="feedback-exp" style="line-height: 1.5; color: var(--text-muted);"></p>
+            <button class="btn" style="margin-top: 15px;" onclick="nextQuestion()">下一题 ⏭</button>
+        </div>
+    </div>
+
+    <div id="result-view" class="hidden">
+        <h1>TEST_COMPLETE // 考核结束</h1>
+        <div class="stats-box">
+            <div class="stat-item" style="border-color: var(--correct);">
+                <div style="color: var(--correct);">正确</div>
+                <h2 id="score-correct" class="text-correct">0</h2>
+            </div>
+            <div class="stat-item" style="border-color: var(--wrong);">
+                <div style="color: var(--wrong);">错误</div>
+                <h2 id="score-wrong" class="text-wrong">0</h2>
+            </div>
+        </div>
+        <div style="text-align: center;">
+            <button class="btn" onclick="goHome(true)">返回主系统</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 题库数据 (保持原样即可，系统会自动清洗)
+    const db = [
+        { q: "1.IP地址在网络中最主要的作用是（　）。", o: ["A.提高网速", "B.标识设备身份，用于寻址", "C.存储文件", "D.确定网络物理位置"], a: "B", e: "IP地址在网络中最重要的作用就是标识设备身份，并用于寻址，可以把它理解为网络世界的“门牌号”或“电话号码”。" },
+        { q: "2.观看在线视频时，视频播放器经常需要“缓冲”，这是因为（  ） 。", o: ["A.视频文件太大，需要全部下载完才能播放", "B.网络传输可能不稳定，需要提前下载一部分数据", "C.视频格式不兼容，需要转换", "D.电脑内存不足，需要释放空间"], a: "B", e: "缓冲是为了应对网络传输的不稳定性，播放器会预先下载一些数据包并存储在缓冲区中，当网络传输出现延迟时，可以从缓冲区读取数据，保证视频流畅播放。" },
+        { q: "3.小明的噪声检测装置显示当前声音为65分贝，他用手捂住麦克风，数值变为25分贝，而环境噪音未发生明显变化，这说明(   ) 。", o: ["A.环境变安静了", "B.麦克风位置不对", "C.设备坏了", "D.传感器被遮挡后检测值下降"], a: "D", e: "用手捂住麦克风会阻挡声音进入声音传感器，导致传感器接收到的声音信号减弱，因此检测值下降。" },
+        { q: "4.在百度网站搜索栏中输入“晋中晋商文化”时，搜索引擎最可能会（  ）。", o: ["A.仅搜索完整短语“晋中晋商文化”", "B.分别对“晋中”“晋商”“文化”单独搜索", "C.优先展示晋商大院图片", "D.屏蔽非晋中地区的相关信息"], a: "B", e: "搜索引擎在处理我们输入的一句话时，通常会使用分词技术，也就是把句子自动切分成几个有意义的词语（关键词），再把这些词语组合起来进行检索。" },
+        { q: "5.在浏览器中输入域名访问网站时，负责将域名转换为IP地址的服务是（  ）。", o: ["A.HTTP", "B.DNS", "C.TCP", "D.IP"], a: "B", e: "DNS（域名系统）负责将域名转换为IP地址；HTTP是网页传输协议，TCP是传输控制协议，IP是网络协议。" },
+        { q: "6.下列（  ）属于古代传感器。", o: ["A.红外传感器", "B.超声波传感器", "C.指南针", "D.温湿度传感器"], a: "C", e: "指南针能感知地球磁场方向，属于古代传感器。其他选项都是现代电子传感器，使用电子元件实现感知功能。" },
+        { q: "7.物品要连接互联网，必须具备的条件是（  ）。", o: ["A.必须有屏幕", "B.配备大容量存储设备", "C.必须有独立的网络身份标识", "D.必须安装复杂的操作系统"], a: "C", e: "物品联网需要唯一的身份标识（如IP地址、MAC地址），以便在网络中被识别和通信。其他选项都不是必备条件。" },
+        { q: "8.气象部门在同一城市设置多个气象监测点，主要是为了（   ）。", o: ["A.节省成本", "B.方便维修", "C.方便居民就近查看实时天气信息", "D.提高数据准确性和可信度"], a: "D", e: "城市中不同区域的气候条件可能存在差异，单一监测点的数据无法全面反映整个城市的天气状况，通过多点监测，可以收集更全面、更具代表性的数据，从而提升天气预报的精确性和科学性。" },
+        { q: "9.家里的智能温湿度计能自动感知温度和湿度，为调节室内舒适度提供数据支持，在物联网中，这类被称为“神经触角”的核心部件是（ ）。", o: ["A.网线", "B.传感器", "C.显示器", "D.路由器"], a: "B", e: "传感器是物联网感知数据的神经触角，其他选项无感知功能。" },
+        { q: "10.刷短视频、给同学发送语音消息，这些内容在互联网传输前，都会统一转化成（ ）数字形式。", o: ["A.十进制", "B.二进制", "C.八进制", "D.十六进制"], a: "B", e: "计算机网络底层仅识别0和1组成的二进制数，所有信息均需转换为此形式传输。" },
+        { q: "11.日常网上学习、和同学聊天、购物所依托的空间，已经成为国家继陆、海、空、天四个疆域之后的第五疆域，它是（ ）。", o: ["A.赛博空间", "B.内在空间", "C.应用空间", "D.网络空间"], a: "D", e: "我国把网络空间定义为继陆、海、空、天之后的第五疆域，这是官方明确说法。" },
+        { q: "12.日常出行或假期出游时，导航软件可以帮我们精准规划路线、查找路径，下列属于我国自主建设、独立运行的卫星导航系统是（ ）。", o: ["A.北斗卫星导航系统", "B.全球定位系统（GPS）", "C.格洛纳斯卫星导航系统", "D.伽利略卫星导航系统"], a: "A", e: "北斗系统是我国自主建设的，具备定位、导航等特色功能。" },
+        { q: "13.智能手环用来实时记录我们的运动步数、心率等健康数据，通过物联网设备收集的这些数据，主要作用是（ ）。", o: ["A.仅用于存储，无法发挥实际价值", "B.为智能决策和精准控制提供依据", "C.会干扰设备运行，降低使用效率", "D.只能显示，不能传输和处理"], a: "B", e: "物联网数据经获取、传输、分析后，为智能决策与精准控制提供依据，实现智能服务，是物联网数据的核心价值。" },
+        { q: "14.智能门锁可远程接收门铃通知、控制开锁，这个过程通常用到MQTT发布订阅机制，其三大核心角色是（ ）。", o: ["A.发布者、服务器、订阅者", "B.生产者、处理器、消费者", "C.发送端、接收端、转发端", "D.客户端、终端、控制端"], a: "A", e: "MQTT发布/订阅机制的三大核心角色为发布者、服务器、订阅者。" },
+        { q: "15.共享单车的定位功能突然失灵，原因是它的NB-IoT网络被恶意攻击，无法上传位置数据，这种安全风险位于物联网三层结构中的（ ）。", o: ["A.感知层", "B.网络层", "C.应用层", "D.数据层"], a: "B", e: "网络层负责数据传输，含无线/有线网络，网络被恶意攻击属于网络层核心风险。" },
+        { q: "16.王同学想在网页中插入一张名为“tech.jpg”的图片，下列HTML代码书写正确的是（ ）。", o: ["A.img src=\"tech.jpg\"", "B.image src=\"tech.jpg\"", "C.img link=\"tech.jpg\"", "D.image link=\"tech.jpg\""], a: "A", e: "插入图像的HTML核心标签是<img>，关键属性是src指定图像路径。" },
+        { q: "17.在多人协同编写网页内容草稿时，优先选用Markdown而非HTML，主要是因为Markdown（ ）。", o: ["A.支持复杂的页面布局和动画效果", "B.语法简洁，易于多人同时在线编辑且减少冲突", "C.无需任何学习成本即可直接发布为网页", "D.无法转换为网页"], a: "B", e: "Markdown语法简洁，适合协同制作核心需求，减少冲突。" },
+        { q: "18.在利用人工智能模型进行答疑辅导时，为了达到较好学习效果，应（ ）。", o: ["A.直接复制模型的完整答案作为自己的作业", "B.参考模型提供的思路，结合所学知识进行验证与辨析", "C.避免向模型追问，以防答案过于复杂", "D.认为模型的解释总是最优解，无需再咨询老师"], a: "B", e: "引导学生将AI作为“思考伙伴”和“过程导师”，而非“答案生成器”，培养深度学习习惯。" },
+        { q: "19.小组成员共同制作短视频时，最适合用于集中存储、同步更新图像、音频等原始素材的互联网服务是（ ）。", o: ["A.电子邮件附件发送", "B.云存储（网盘）", "C.社交媒体平台发布", "D.本地U盘传递"], a: "B", e: "云存储在短视频素材协同共享中起核心作用。" },
+        { q: "20.有些蓝牙翻页笔可以通过摇晃设备来控制幻灯片翻页，这一功能主要利用了内置的（ ）。", o: ["A.温度传感器", "B.加速度传感器", "C.光敏传感器", "D.声音传感器"], a: "B", e: "加速度传感器可检测设备摇晃，用于控制翻页。" },
+        { q: "21.在使用MQTT协议向物联网平台订阅某个主题（Topic）的消息时，不需要提前配置的是（ ）。", o: ["A.要订阅的主题名称（Topic)", "B.设备ID与密码", "C.蓝牙设备的配对信息", "D.MQTT服务器的地址和端口"], a: "C", e: "MQTT订阅与蓝牙通信无关，不需要配置蓝牙设备的配对信息。" },
+        { q: "22.学校图书馆为实现智能化管理，安装了 RFID 门锁系统，学生和教职工需凭校园门禁卡进出图书馆。该 RFID 门锁系统的基本工作流程是（ ）。", o: ["A.刷卡→读卡器读取→控制模块判断→执行开锁", "B.输入密码→验证→开锁", "C.人脸识别→服务器验证→开锁", "D.远程发送指令→直接开锁"], a: "A", e: "RFID门锁包含读卡、判断、执行三个核心步骤。" },
+        { q: "23.物联网经常使用短距离无线通信技术进行数据传输，下列属于物联网短距离无线通信技术的是（ ）。", o: ["A.光纤通信", "B.蓝牙", "C.4G", "D.卫星通信"], a: "B", e: "蓝牙属于短距离无线通信技术；光纤通信是有线传输；4G和卫星通信是远距离通信技术。" },
+        { q: "24.学校机房多台计算机的数据传输一般使用（ ）传输介质，而在校园内移动设备上网一般通过（ ）传输介质。", o: ["A.无线/有线", "B.无线/无线", "C.有线/有线", "D.有线/无线"], a: "D", e: "机房固定用有线增强稳定，移动设备需灵活故用无线。" },
+        { q: "25.移动互联网改变了人们的生活方式，下列关于移动互联网的说法，不正确的是（ ）。", o: ["A.移动互联网与传统互联网没有关联", "B.移动互联网依赖有线网络", "C.移动互联网推动了移动支付发展", "D.移动互联网用户数量持续上升"], a: "A", e: "移动互联网是传统互联网的延伸，并非没有关联。" },
+        { q: "26.网络空间需要清朗环境，多方都在采取措施应对网络暴力问题，其中应对措施不包括（ ）。", o: ["A.加强网络监管", "B.规范网络言论", "C.参与网络暴力", "D.提高公民素养"], a: "C", e: "参与网络暴力本身即为需遏制的问题，绝非有效的应对措施。" },
+        { q: "27.以下选项中，正确描述了搜索引擎基本工作过程顺序的是（ ）。", o: ["A.爬行→索引→检索→排序", "B.索引→爬行→排序→检索", "C.检索→爬行→索引→排序", "D.排序→爬行→索引→检索"], a: "A", e: "先通过网络爬虫爬行获取，再建立索引，用户检索，最后排序呈现。" },
+        { q: "28.校园智慧管理系统依托物联网设备采集数据，下列提升数据采集安全的方法不包括（ ）。", o: ["A.传感器身份认证", "B.数据加密采集", "C.数据校验", "D.开放采集端口"], a: "D", e: "开放采集端口会增加安全风险，不属于提升安全的方法。" },
+        { q: "29.物联网设备通过API（应用程序接口）获取互联网数据时，通常使用（  ）协议发起请求。", o: ["A.MQTT", "B.HTTP", "C.RFID", "D.NFC"], a: "B", e: "设备通常使用HTTP向服务器发起请求以获取API数据。" },
+        { q: "30.实现RFID刷卡开锁功能时，用于模拟开锁动作的执行器通常是（ ）。", o: ["A.蜂鸣器", "B.舵机", "C.LED灯", "D.显示屏"], a: "B", e: "使用舵机（伺服电机）模拟门锁的开关动作。" },
+        { q: "31.妈妈用手机网购时，发现浏览器地址栏里显示“HTTPS”，妈妈告诉小明这比“HTTP”更安全，HTTPS与HTTP的主要区别是（  ）。", o: ["A.HTTPS传输速度更快", "B.HTTPS数据加密传输", "C.HTTPS支持更多协议", "D.HTTPS兼容性更好"], a: "B", e: "HTTPS在HTTP基础上加入加密层，保障数据传输的安全性和私密性。" },
+        { q: "32.物联花盆系统中，自动灌溉功能的触发条件主要基于（  ）数据。", o: ["A. 光照强度", "B. 土壤湿度", "C. 温度", "D. 天气预报"], a: "B", e: "灌溉决策主要依据土壤湿度数据，结合光照与天气条件。" },
+        { q: "33.在参观科技馆时，解说员指着一张1969年的网络拓扑图说：“这是互联网的前身……”，解说员描述的是（  ）。", o: ["A.万维网 （WWW）", "B.阿帕网 （ARPANET）", "C.5G网络", "D.移动互联网"], a: "B", e: "1969年建立的阿帕网（ARPANET）实现了计算机互联，被公认为互联网雏形 。" },
+        { q: "34.学校举办“中国互联网三十年”展览，时间轴上有一个标记为“1994年4月20日”的里程碑事件，请问这一天标志着（  ）。", o: ["A.发出了第一封电子邮件", "B.实现了与国际互联网的全功能连接", "C.建立了第一个淘宝网站", "D.5G网络正式商用"], a: "B", e: "1994年，中科院高能物理研究所实现了与国际互联网的全功能连接。" },
+        { q: "35.小华计划开发一套“智能书房护眼系统”，该系统能实时监测桌面光线的强弱，他应当在主控板上连接（   ）传感器。", o: ["A.声音传感器", "B.光敏传感器", "C.震动传感器", "D.水位传感器"], a: "B", e: "检测光线强弱的核心需求，需要光敏传感器。" },
+        { q: "36.在智能物流仓储系统中，为了实现对传送带上快速移动包裹的非接触式自动识别与分拣，通常使用（  ）技术。", o: ["A.射频识别(RFID)技术", "B.红外扫描技术", "C.视觉识别技术", "D.激光雕刻技术"], a: "A", e: "RFID（射频识别）适合批量、快速、非接触识别，是智慧物流的核心。" },
+        { q: "37.在浏览网站时，发现浏览器地址栏显示“https://”并有一个锁形图标，说明该网站（  ）。", o: ["A.使用了加密传输，安全性更高", "B.网速特别快", "C.只能在手机上访问", "D.内容是免费的"], a: "A", e: "锁形图标与HTTPS表明网站使用了协议进行加密传输，防窃取篡改。" },
+        { q: "38.学校要举办运动会，现要搭建一个小型直播网络系统，以下（ ）设备是必需的。", o: ["A.智能手环", "B.摄像头", "C.打印机", "D.扫描仪"], a: "B", e: "直播的核心在于实时采集音视频信号，摄像头是负责捕获视频画面的关键设备。" },
+        { q: "39.下列（  ）数据可视化方式适合表示“班级同学最喜欢的颜色比例”。", o: ["A.折线图", "B.饼图", "C.散点图", "D.标签云"], a: "B", e: "饼图适合展示各部分占整体的比例关系。" },
+        { q: "40.在搭建“智能花盆”系统时，发现土壤湿度数据波动很大，我们应该首先检查（ ）。", o: ["A.传感器是否损坏", "B.网络是否稳定", "C.程序代码是否有误", "D.电源是否充足"], a: "A", e: "传感器是直接采集数据的源头，数据异常应优先检查传感器硬件状态。" },
+        { q: "41.智能还书箱无需接触即可自动识别并记录图书。这个设计主要利用了RFID技术的（ ）特点。", o: ["A.无需接触式，读写速度快", "B.接触式，读写速度快", "C.存储容量大", "D.抗干扰能力强"], a: "A", e: "RFID技术可通过无线电波非接触识别标签，实现快速批量读取图书信息。" },
+        { q: "42.用主控板、温湿度传感器和MQTT服务器搭建教室环境监测系统，其中采集教室温湿度数据的硬件属于物联网架构的（ ）。", o: ["A.感知层", "B.网络层", "C.应用层", "D.控制层"], a: "A", e: "感知层负责数据采集（如温湿度传感器）。" },
+        { q: "43.学校机房的所有电脑通过一台中心交换机连接在一起，这个局域网的结构属于（ ）类型。", o: ["A.星型网络", "B.环型网络", "C.总线网络", "D.网状网络"], a: "A", e: "通过中心交换机连接，形成以交换机为核心的星型拓扑结构。" },
+        { q: "44.已知电脑IP是“192.168.23.45”，子网掩码是“255.255.255.0”。以下IP地址（ ）与这台电脑在同局域网内。", o: ["A.192.168.24.10", "B.192.168.23.100", "C.10.0.0.1", "D.192.168.10.1"], a: "B", e: "子网掩码255.255.255.0表示前三段一致为同一局域网。" },
+        { q: "45.HTTPS协议属于网络协议的哪一层？（ ）", o: ["A.物理层", "B.网络层", "C.应用层", "D.传输层"], a: "C", e: "HTTP/HTTPS协议属于应用层协议，用于浏览器与服务器之间的通信。" },
+        { q: "46.小刘要搭建一个简单的局域网，下列选项（  ）是必需的。", o: ["A.鸿蒙系统", "B.显示器", "C.交换机", "D.打印机"], a: "C", e: "交换机是简单网络的必要组成部分。" },
+        { q: "47.网址https://www.moe.gov.cn中，“.gov”后缀通常代表（ ）。", o: ["A.政府机构", "B.商业机构", "C.教育机构", "D.网络组织"], a: "A", e: "gov是government政府的简写。" },
+        { q: "48.当传感器检测到室内有人且光线暗时自动打开灯光，这一过程体现的物联网技术是（ ）。", o: ["A.感知层技术", "B.网络层技术", "C.感知层与应用层（智能控制）协同技术", "D.应用层技术"], a: "C", e: "信息采集属于感知层，自动开灯属于应用层的智能控制，两者协同。" },
+        { q: "49.电子收费（ETC）系统中，应用了物联网的（ ）核心技术。", o: ["A.通过RFID技术实现车辆身份识别与自动扣费", "B.通过摄像头监测车辆是否超速", "C.通过语音提示引导车辆通行", "D.通过信号灯控制车辆进出收费口"], a: "A", e: "ETC系统的核心是利用RFID技术实现车辆与收费设备的无线识别。" },
+        { q: "50.线上直播通常使用（  ）协议从而保证画面流畅、延迟低。", o: ["A.TCP", "B.UDP", "C.HTTP", "D.FTP"], a: "B", e: "UDP无连接、延迟低，适配直播；TCP可靠但慢。" }
+    ];
+
+    let currentMode = '';
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let scores = { correct: 0, wrong: 0 };
+    let answered = false;
+    let currentProcessedOptions = []; // 存储当前题目洗牌后的选项数据
+
+    // 正则清洗工具：去掉开头的题号(如"1.")和选项字母(如"A.")
+    function cleanQuestion(text) { return text.replace(/^\d+[\.．、]\s*/, ''); }
+    function cleanOption(text) { return text.replace(/^[A-D][\.．、]\s*/, ''); }
+
+    function startMode(mode) {
+        currentMode = mode;
+        scores = { correct: 0, wrong: 0 };
+        currentIndex = 0;
+        answered = false;
+
+        if (mode === 'seq') {
+            currentQuestions = [...db];
+        } else if (mode === 'rand') {
+            currentQuestions = [...db].sort(() => 0.5 - Math.random()).slice(0, 20);
+        }
+
+        document.getElementById('home-view').classList.add('hidden');
+        document.getElementById('result-view').classList.add('hidden');
+        document.getElementById('quiz-view').classList.remove('hidden');
+        
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        answered = false;
+        const qData = currentQuestions[currentIndex];
+        
+        // 动态生成新题号
+        const cleanQText = cleanQuestion(qData.q);
+        document.getElementById('progress-text').innerText = `进度: ${currentIndex + 1} / ${currentQuestions.length}`;
+        document.getElementById('question-text').innerText = `${currentIndex + 1}. ${cleanQText}`;
+        
+        // 预处理选项数据，绑定是否正确的逻辑标识
+        currentProcessedOptions = qData.o.map((optText, index) => {
+            const originalLetter = String.fromCharCode(65 + index); // 还原它本来的身份(A/B/C/D)
+            return {
+                text: cleanOption(optText),
+                isCorrect: originalLetter === qData.a // 绑定核心对错属性
+            };
+        });
+
+        // 仅在随机模式下打乱选项
+        if (currentMode === 'rand') {
+            currentProcessedOptions.sort(() => 0.5 - Math.random());
+        }
+        
+        const optsContainer = document.getElementById('options-container');
+        optsContainer.innerHTML = '';
+        
+        // 重新渲染 A, B, C, D
+        currentProcessedOptions.forEach((optData, i) => {
+            const currentLetter = String.fromCharCode(65 + i); // 赋予新的马甲字母
+            optData.currentLetter = currentLetter; // 记录它现在披着哪层马甲
+            
+            const div = document.createElement('div');
+            div.className = 'option';
+            div.innerHTML = `<strong>${currentLetter}.</strong> ${optData.text}`;
+            div.onclick = () => selectOption(optData, div);
+            optsContainer.appendChild(div);
+        });
+
+        document.getElementById('feedback-container').classList.add('hidden');
+    }
+
+    function selectOption(selectedOptData, element) {
+        if (answered) return;
+        answered = true;
+
+        if (selectedOptData.isCorrect) scores.correct++;
+        else scores.wrong++;
+
+        let correctLetterNow = ''; // 记录被打乱后，正确答案现在穿梭到了哪个字母上
+        const allOptionDivs = document.querySelectorAll('.option');
+
+        currentProcessedOptions.forEach((optData, index) => {
+            const optDiv = allOptionDivs[index];
+            optDiv.classList.add('disabled'); // 锁定所有选项
+
+            if (optData.isCorrect) {
+                optDiv.classList.add('correct');
+                correctLetterNow = optData.currentLetter; // 找到了当下的正确字母
+            } else if (optData === selectedOptData && !optData.isCorrect) {
+                optDiv.classList.add('wrong');
+            }
+        });
+
+        const feedback = document.getElementById('feedback-container');
+        const fTitle = document.getElementById('feedback-title');
+        
+        if (selectedOptData.isCorrect) {
+            fTitle.innerHTML = '<span class="text-correct">✔️ 验证通过！</span>';
+        } else {
+            fTitle.innerHTML = `<span class="text-wrong">❌ 识别错误！正确选项应当是：${correctLetterNow}</span>`;
+        }
+        
+        const qData = currentQuestions[currentIndex];
+        document.getElementById('feedback-exp').innerText = "【解析】" + qData.e;
+        feedback.classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        if (currentIndex < currentQuestions.length - 1) {
+            currentIndex++;
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz-view').classList.add('hidden');
+        document.getElementById('result-view').classList.remove('hidden');
+        document.getElementById('score-correct').innerText = scores.correct;
+        document.getElementById('score-wrong').innerText = scores.wrong;
+    }
+
+    function goHome(force = false) {
+        if (!force && currentMode === 'rand' && currentIndex < currentQuestions.length - 1) {
+            alert("⚠️ 协议锁定：抽题演练必须完成全部 20 道题目方可退出！");
+            return;
+        }
+        document.getElementById('quiz-view').classList.add('hidden');
+        document.getElementById('result-view').classList.add('hidden');
+        document.getElementById('home-view').classList.remove('hidden');
+        currentMode = '';
+    }
+</script>
+
+</body>
+</html>

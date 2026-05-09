@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模拟测验终端 - 体育达标数据分析</title>
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ea;
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(16, 26, 43, 0.8);
+            --text-main: #e0f2fe;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: linear-gradient(rgba(0, 243, 255, 0.05) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0, 243, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--panel-bg);
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2), inset 0 0 20px rgba(0, 243, 255, 0.1);
+            border-radius: 8px;
+            padding: 30px;
+            position: relative;
+        }
+
+        .container::before {
+            content: "SYSTEM_READY // TASK_06";
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            color: var(--neon-blue);
+            font-size: 12px;
+            opacity: 0.7;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+            border-bottom: 2px solid var(--neon-pink);
+            padding-bottom: 10px;
+            margin-top: 10px;
+        }
+
+        .task-section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 1px dashed rgba(0, 243, 255, 0.4);
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+        }
+
+        .task-title {
+            color: var(--neon-pink);
+            text-shadow: 0 0 5px var(--neon-pink);
+            font-size: 1.2em;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"], select {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            font-size: 16px;
+            padding: 5px;
+            margin: 0 5px;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s;
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+
+        input[type="text"]:focus, select:focus {
+            border-bottom: 2px solid var(--neon-pink);
+            box-shadow: 0 5px 5px -5px var(--neon-pink);
+        }
+
+        select option {
+            background: var(--bg-color);
+            color: var(--neon-blue);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(0, 243, 255, 0.1);
+            color: var(--neon-blue);
+        }
+
+        .task-image-container {
+            text-align: center;
+            margin: 20px 0;
+            border: 1px solid var(--neon-blue);
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .task-image {
+            max-width: 100%;
+            height: auto;
+            filter: hue-rotate(180deg) brightness(1.2); 
+        }
+
+        .answer-area {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            gap: 15px;
+        }
+
+        .answer-box {
+            border: 1px solid var(--neon-pink);
+            padding: 10px 20px;
+            border-radius: 4px;
+            background: rgba(255, 0, 234, 0.1);
+            color: var(--text-main);
+        }
+
+        .code-block {
+            background: #000;
+            padding: 15px;
+            border-left: 4px solid var(--neon-pink);
+            font-family: 'Courier New', Courier, monospace;
+            color: #a6e22e;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            margin-top: 15px;
+        }
+
+        .btn-submit {
+            background: transparent;
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 40px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: block;
+            margin: 30px auto 0;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        .btn-submit:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 25px var(--neon-blue);
+        }
+
+        #result-display {
+            text-align: center;
+            font-size: 1.5em;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>第六题 学生体育达标数据分析</h1>
+    
+    <div class="task-section">
+        <div class="task-title">任务一【技术分析】填空题</div>
+        <p>搭建的物联网数据采集系统应用了 
+            <input type="text" id="t1_1" placeholder="①" style="width: 80px;"> 、 
+            <input type="text" id="t1_2" placeholder="②" style="width: 80px;"> 
+        通信技术。</p>
+    </div>
+
+    <div class="task-section">
+        <div class="task-title">任务二【系统结构与功能分析】选择题</div>
+        <p>补充完善以下简易物联网数据采集系统结构与功能表。</p>
+        <table>
+            <tr><th>结构</th><th>设备</th><th>功能</th></tr>
+            <tr>
+                <td>应用层</td>
+                <td>校园电脑（安装串口助手、CSV软件）</td>
+                <td>② 
+                    <select id="t2_2">
+                        <option value="">请选择</option>
+                        <option value="A">A. 蓝牙模块、校园WiFi路由器</option>
+                        <option value="B">B. 接收数据 → 解析格式 → 存储CSV</option>
+                        <option value="C">C. 感知层设备数据汇总 → 协议转换传输</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td>网络层</td>
+                <td>① 
+                    <select id="t2_1">
+                        <option value="">请选择</option>
+                        <option value="A">A. 蓝牙模块、校园WiFi路由器</option>
+                        <option value="B">B. 接收数据 → 解析格式 → 存储CSV</option>
+                        <option value="C">C. 感知层设备数据汇总 → 协议转换传输</option>
+                    </select>
+                </td>
+                <td>③ 
+                    <select id="t2_3">
+                        <option value="">请选择</option>
+                        <option value="A">A. 蓝牙模块、校园WiFi路由器</option>
+                        <option value="B">B. 接收数据 → 解析格式 → 存储CSV</option>
+                        <option value="C">C. 感知层设备数据汇总 → 协议转换传输</option>
+                    </select>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="task-section">
+        <div class="task-title">任务三【完善流程图】选择填空</div>
+        <p>请观察下方体育达标判定流程图（如 `6ti.png` 所示），选择正确选项填入对应位置：</p>
+        
+        <div class="task-image-container">
+            <img src="6ti.png" alt="体育达标判定流程图（请确保同目录下有6ti.png文件）" class="task-image">
+        </div>
+
+        <div class="answer-area">
+            <div class="answer-box">
+                ① 处应填入：
+                <select id="t3_1">
+                    <option value="">请选择</option>
+                    <option value="A">A. 达标，记为1</option>
+                    <option value="B">B. 不达标，记为0</option>
+                    <option value="C">C. 用时≥260</option>
+                    <option value="D">D. 用时≤260</option>
+                    <option value="E">E. 是</option>
+                    <option value="F">F. 否</option>
+                </select>
+            </div>
+            <div class="answer-box">
+                ② 处应填入：
+                <select id="t3_2">
+                    <option value="">请选择</option>
+                    <option value="A">A. 达标，记为1</option>
+                    <option value="B">B. 不达标，记为0</option>
+                    <option value="C">C. 用时≥260</option>
+                    <option value="D">D. 用时≤260</option>
+                    <option value="E">E. 是</option>
+                    <option value="F">F. 否</option>
+                </select>
+            </div>
+            <div class="answer-box">
+                ③ 处应填入：
+                <select id="t3_3">
+                    <option value="">请选择</option>
+                    <option value="A">A. 达标，记为1</option>
+                    <option value="B">B. 不达标，记为0</option>
+                    <option value="C">C. 用时≥260</option>
+                    <option value="D">D. 用时≤260</option>
+                    <option value="E">E. 是</option>
+                    <option value="F">F. 否</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="task-section">
+        <div class="task-title">任务四【补全代码】填空题</div>
+        <p>结合流程图，补全数据处理代码。在横线 ① 和 ② 处填入正确数值：</p>
+        <div class="code-block">
+# 根据性别判断跑步用时是否合格，生成合格结果
+if gender == "男":
+    # 男生合格标准：≤4分30秒（即270秒）
+    if time_used <= 270:
+        qualified_result = <input type="text" id="t4_1" placeholder="①" style="width:60px;">  # 合格记为1
+    else:
+        qualified_result = 0  # 不合格记为0
+elif gender == "女":
+    # 女生合格标准：≤4分20秒（即260秒）
+    if time_used <= <input type="text" id="t4_2" placeholder="②" style="width:60px;">: # 秒数
+        qualified_result = 1  # 合格记为1
+    else:
+        qualified_result = 0  # 不合格记为0
+else:
+    print("性别输入错误，请输入“男”或“女”，重新录入该生信息！")
+    continue  # 跳过本次循环剩余部分，重新录入该生信息
+        </div>
+    </div>
+
+    <button class="btn-submit" onclick="checkAnswers()">[ 执行系统诊断 // 提交评测 ]</button>
+    <div id="result-display"></div>
+</div>
+
+<script>
+    function checkAnswers() {
+        let score = 0;
+        let total = 10; 
+
+        // 任务一：蓝牙, RFID/射频识别 (可互换)
+        let t1_1 = document.getElementById('t1_1').value.trim().toUpperCase();
+        let t1_2 = document.getElementById('t1_2').value.trim().toUpperCase();
+        let t1_set = new Set([t1_1, t1_2]);
+        if (t1_set.has('蓝牙') && (t1_set.has('RFID') || t1_set.has('射频识别'))) {
+            score += 2; // 2个空共2分
+            document.getElementById('t1_1').style.color = '#0f0';
+            document.getElementById('t1_2').style.color = '#0f0';
+        } else {
+            document.getElementById('t1_1').style.color = '#f00';
+            document.getElementById('t1_2').style.color = '#f00';
+        }
+
+        // 任务二：①A, ②B, ③C
+        const checkSelect = (id, correct) => {
+            let el = document.getElementById(id);
+            if (el.value === correct) { score += 1; el.style.color = '#0f0'; el.style.borderColor = '#0f0';}
+            else { el.style.color = '#f00'; el.style.borderColor = '#f00';}
+        }
+        checkSelect('t2_1', 'A'); // 1分
+        checkSelect('t2_2', 'B'); // 1分
+        checkSelect('t2_3', 'C'); // 1分
+
+        // 任务三：下拉框选择填空 ①B, ②D, ③F
+        checkSelect('t3_1', 'B'); // 1分
+        checkSelect('t3_2', 'D'); // 1分
+        checkSelect('t3_3', 'F'); // 1分
+
+        // 任务四：代码填空 1 和 260
+        const checkInput = (id, correct) => {
+            let el = document.getElementById(id);
+            if (el.value.trim() === correct) { score += 1; el.style.color = '#0f0'; }
+            else { el.style.color = '#f00'; }
+        }
+        
+        checkInput('t4_1', '1');   // 1分
+        checkInput('t4_2', '260'); // 1分
+
+        // 结果展示
+        let resDiv = document.getElementById('result-display');
+        resDiv.style.display = 'block';
+        if (score === total) {
+            resDiv.innerHTML = `<span style="color:#0f0; text-shadow:0 0 10px #0f0;">MISSION ACCOMPLISHED [ 得分：${score}/${total} 满分！]</span>`;
+        } else {
+            resDiv.innerHTML = `<span style="color:var(--neon-pink); text-shadow:0 0 10px var(--neon-pink);">DIAGNOSTIC COMPLETE [ 得分：${score}/${total}，红色/红框为错误项 ]</span>`;
+        }
+    }
+</script>
+
+</body>
+</html>
